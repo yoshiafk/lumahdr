@@ -1,30 +1,15 @@
-import { useMemo, type CSSProperties } from 'react';
 import { useApp } from '../AppContext';
 import { StateNotice, Switch } from '../components/Controls';
-import { LivePreviewCanvas } from '../components/LivePreviewCanvas';
-import { PowerIcon } from '../components/Icons';
-
-function rgbCss(c?: { r: number; g: number; b: number }) {
-  return c ? `rgb(${c.r}, ${c.g}, ${c.b})` : 'var(--border-subtle)';
-}
+import { MonitorBezelStage } from '../components/MonitorBezelStage';
+import { PauseIcon, PlayIcon, PowerIcon } from '../components/Icons';
 
 export function ControlCenterPage() {
   const {
     dataMode, setDataMode, serverInfo, perf, leds, hardware, controlMode,
-    activeColor, activeEffect, setComponentState, setSolidColor, playEffect,
+    activeColor, activeEffect, streamPaused, toggleStreamPaused,
+    setComponentState, setSolidColor, playEffect,
     returnToAutoSource, setSourcePriority, setHdrMode, setPreviewDrawerOpen,
   } = useApp();
-
-  const ambientStyle = useMemo<CSSProperties>(() => {
-    if (!leds.length) return {};
-    const q = Math.max(1, Math.floor(leds.length / 4));
-    return {
-      '--ambient-top': rgbCss(leds[0]),
-      '--ambient-right': rgbCss(leds[q]),
-      '--ambient-bottom': rgbCss(leds[q * 2]),
-      '--ambient-left': rgbCss(leds[q * 3]),
-    } as CSSProperties;
-  }, [leds]);
 
   if (dataMode === 'loading') {
     return (
@@ -52,20 +37,27 @@ export function ControlCenterPage() {
   }
 
   const allOn = serverInfo.components.find((c) => c.name === 'ALL')?.enabled ?? true;
-  const totalLeds = hardware.layout.top + hardware.layout.right + hardware.layout.bottom + hardware.layout.left;
   const visibleSource = serverInfo.priorities.find((p) => p.visible);
+
+  const modeLabel = !allOn
+    ? 'STANDBY'
+    : controlMode === 'color'
+      ? 'SOLID COLOR'
+      : controlMode === 'effect'
+        ? `EFFECT: ${activeEffect.toUpperCase()}`
+        : 'SCREEN SYNC ACTIVE';
 
   return (
     <>
       <div className="page-header">
         <div>
           <h1>Control Center</h1>
-          <p className="page-subtitle">Live lighting pipeline, active source priority, and daily controls.</p>
+          <p className="page-subtitle">Anodized lighting bay with live monitor bezel telemetry and source routing.</p>
         </div>
         <div className="btn-row">
           <span className={`badge ${allOn ? 'badge-ok' : 'badge-neutral'}`}>
             <span className="status-dot" aria-hidden="true" />
-            {allOn ? 'Output Active' : 'Output Paused'}
+            {allOn ? 'Output Active' : 'Standby'}
           </span>
         </div>
       </div>
@@ -77,49 +69,51 @@ export function ControlCenterPage() {
         </div>
       ) : null}
 
-      <section className="ambient-stage" style={ambientStyle} aria-label="Live Ambient Stage">
-        <div className="ambient-stage-grid">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            <div className="pipeline-strip" aria-label="Active signal pipeline">
-              <span className="pipeline-node">{serverInfo.videomode || 'No signal'}</span>
-              <span aria-hidden="true">/</span>
-              <span className="pipeline-node">{visibleSource ? visibleSource.owner : 'Idle'}</span>
-              <span aria-hidden="true">/</span>
-              <span className="pipeline-node mono-num">{hardware.controllerType.toUpperCase()} ({totalLeds} LEDs)</span>
-            </div>
+      <section className="ambient-stage" aria-label="Live Ambient Console Stage">
+        <MonitorBezelStage
+          layout={hardware.layout}
+          leds={leds}
+          poweredOn={allOn && !streamPaused}
+          modeLabel={streamPaused ? 'PREVIEW PAUSED' : modeLabel}
+          signalLabel={`${serverInfo.videomode || 'No signal'} | ${visibleSource ? visibleSource.owner : 'Idle'}`}
+          controllerLabel={hardware.controllerType.toUpperCase()}
+          showNumbers
+        />
 
-            <div className="btn-row">
-              <button
-                type="button"
-                className={`btn ${allOn ? 'btn-ok' : 'btn-primary'}`}
-                aria-pressed={allOn}
-                onClick={() => setComponentState('ALL', !allOn)}
-              >
-                <PowerIcon />
-                <span>{allOn ? 'Lights ON' : 'Turn Lights ON'}</span>
-              </button>
-              <button type="button" className="btn" onClick={() => setPreviewDrawerOpen(true)}>
-                Open Preview Drawer
-              </button>
-            </div>
-
-            <div role="group" aria-label="Quick lighting mode" className="btn-row">
-              <button type="button" className="btn btn-chip" aria-pressed={controlMode === 'auto'} onClick={returnToAutoSource}>
-                Auto Capture
-              </button>
-              <button type="button" className="btn btn-chip" aria-pressed={controlMode === 'color'} onClick={() => setSolidColor(activeColor)}>
-                Solid Color
-              </button>
-              <button type="button" className="btn btn-chip" aria-pressed={controlMode === 'effect'} onClick={() => playEffect(activeEffect)}>
-                Effect: {activeEffect}
-              </button>
-              <button type="button" className="btn btn-chip" aria-pressed={!allOn} onClick={() => setComponentState('ALL', false)}>
-                Pause Output
-              </button>
-            </div>
+        <div className="console-dock">
+          <div className="btn-row">
+            <button
+              type="button"
+              className={`btn ${allOn ? 'btn-ok' : 'btn-primary'}`}
+              aria-pressed={allOn}
+              onClick={() => setComponentState('ALL', !allOn)}
+            >
+              <PowerIcon />
+              <span>{allOn ? 'Lights ON' : 'Turn Lights ON'}</span>
+            </button>
+            <button type="button" className="btn btn-chip" aria-pressed={streamPaused} onClick={toggleStreamPaused}>
+              {streamPaused ? <PlayIcon /> : <PauseIcon />}
+              <span>{streamPaused ? 'Resume preview' : 'Pause preview'}</span>
+            </button>
+            <button type="button" className="btn" onClick={() => setPreviewDrawerOpen(true)}>
+              Open Preview Drawer
+            </button>
           </div>
 
-          <LivePreviewCanvas layout={hardware.layout} leds={leds} poweredOn={allOn} label="Mini live LED perimeter preview" />
+          <div role="group" aria-label="Quick lighting mode" className="btn-row">
+            <button type="button" className="btn btn-chip" aria-pressed={controlMode === 'auto'} onClick={returnToAutoSource}>
+              Auto Capture
+            </button>
+            <button type="button" className="btn btn-chip" aria-pressed={controlMode === 'color'} onClick={() => setSolidColor(activeColor)}>
+              Solid Color
+            </button>
+            <button type="button" className="btn btn-chip" aria-pressed={controlMode === 'effect'} onClick={() => playEffect(activeEffect)}>
+              Effect: {activeEffect}
+            </button>
+            <button type="button" className="btn btn-chip" aria-pressed={!allOn} onClick={() => setComponentState('ALL', false)}>
+              Standby
+            </button>
+          </div>
         </div>
       </section>
 

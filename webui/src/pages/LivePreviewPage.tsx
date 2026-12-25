@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useApp } from '../AppContext';
+import { MonitorBezelStage } from '../components/MonitorBezelStage';
 import { LivePreviewCanvas } from '../components/LivePreviewCanvas';
 import { StateNotice } from '../components/Controls';
 import { PauseIcon, PlayIcon } from '../components/Icons';
 
 export function LivePreviewPage() {
-  const { dataMode, setDataMode, hardware, leds, streamPaused, toggleStreamPaused, serverInfo, notify } = useApp();
+  const { dataMode, setDataMode, hardware, leds, streamPaused, toggleStreamPaused, serverInfo, controlMode, activeEffect, notify } = useApp();
   const [showNumbers, setShowNumbers] = useState(true);
   const allOn = serverInfo?.components.find((c) => c.name === 'ALL')?.enabled ?? true;
   const total = hardware.layout.top + hardware.layout.right + hardware.layout.bottom + hardware.layout.left;
@@ -36,7 +37,7 @@ export function LivePreviewPage() {
   }
 
   const downloadSnapshot = () => {
-    const canvas = document.querySelector('.preview-canvas') as HTMLCanvasElement | null;
+    const canvas = document.querySelector('#export-canvas-host .preview-canvas') as HTMLCanvasElement | null;
     if (!canvas) return;
     const link = document.createElement('a');
     link.download = 'lumahdr-led-preview.png';
@@ -45,12 +46,22 @@ export function LivePreviewPage() {
     notify('Saved preview snapshot as PNG.', 'ok');
   };
 
+  const modeLabel = !allOn
+    ? 'STANDBY'
+    : streamPaused
+      ? 'STREAM PAUSED'
+      : controlMode === 'color'
+        ? 'SOLID COLOR'
+        : controlMode === 'effect'
+          ? `EFFECT: ${activeEffect.toUpperCase()}`
+          : 'SCREEN SYNC LIVE';
+
   return (
     <>
       <div className="page-header">
         <div>
           <h1>Live Preview</h1>
-          <p className="page-subtitle">Real-time perimeter output map with pause control and snapshot export.</p>
+          <p className="page-subtitle">Interactive monitor bezel map with LED pin inspection, pause control, and PNG export.</p>
         </div>
         <div className="btn-row">
           <button type="button" className="btn btn-chip" aria-pressed={streamPaused} onClick={toggleStreamPaused}>
@@ -67,7 +78,20 @@ export function LivePreviewPage() {
       </div>
 
       <section className="card">
-        <LivePreviewCanvas layout={hardware.layout} leds={leds} showNumbers={showNumbers} poweredOn={allOn && !streamPaused} label="Full-size live LED perimeter preview" />
+        <MonitorBezelStage
+          layout={hardware.layout}
+          leds={leds}
+          poweredOn={allOn && !streamPaused}
+          modeLabel={modeLabel}
+          signalLabel={serverInfo?.videomode || 'No signal'}
+          controllerLabel={hardware.controllerType.toUpperCase()}
+          showNumbers={showNumbers}
+        />
+
+        <div id="export-canvas-host" className="sr-only" aria-hidden="true">
+          <LivePreviewCanvas layout={hardware.layout} leds={leds} showNumbers={showNumbers} poweredOn={allOn && !streamPaused} />
+        </div>
+
         <div className="grid-stats">
           <div className="stat-tile"><span className="stat-label">Total LEDs</span><span className="stat-value mono-num">{total}</span></div>
           <div className="stat-tile"><span className="stat-label">Direction</span><span className="stat-value" style={{ fontSize: '1rem' }}>{hardware.layout.direction}</span></div>

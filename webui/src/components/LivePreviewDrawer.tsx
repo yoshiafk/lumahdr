@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../AppContext';
-import { LivePreviewCanvas } from './LivePreviewCanvas';
+import { MonitorBezelStage } from './MonitorBezelStage';
 import { CloseIcon, PauseIcon, PlayIcon } from './Icons';
 
 export function LivePreviewDrawer() {
@@ -27,7 +27,16 @@ export function LivePreviewDrawer() {
           <CloseIcon />
         </button>
       </div>
-      <LivePreviewCanvas layout={hardware.layout} leds={leds} showNumbers={showNumbers} poweredOn={allOn && !streamPaused} />
+      <MonitorBezelStage
+        layout={hardware.layout}
+        leds={leds}
+        poweredOn={allOn && !streamPaused}
+        modeLabel={streamPaused ? 'PAUSED' : allOn ? 'LIVE' : 'STANDBY'}
+        signalLabel={serverInfo?.videomode || 'No signal'}
+        controllerLabel={hardware.controllerType.toUpperCase()}
+        compact
+        showNumbers={showNumbers}
+      />
       <div className="btn-row">
         <button type="button" className="btn btn-chip" aria-pressed={streamPaused} onClick={toggleStreamPaused}>
           {streamPaused ? <PlayIcon /> : <PauseIcon />}
@@ -38,7 +47,7 @@ export function LivePreviewDrawer() {
         </button>
       </div>
       <p className="field-hint">
-        Showing <span className="mono-num">{hardware.layout.top + hardware.layout.right + hardware.layout.bottom + hardware.layout.left}</span> mapped LEDs ({hardware.layout.direction}). Press Escape to close.
+        Showing <span className="mono-num">{hardware.layout.top + hardware.layout.right + hardware.layout.bottom + hardware.layout.left}</span> mapped LEDs ({hardware.layout.direction}). Hover or tap any LED to inspect. Press Escape to close.
       </p>
     </aside>
   );
