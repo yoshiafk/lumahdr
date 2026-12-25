@@ -2,6 +2,31 @@
 set(CURRENT_HEADER_DIR ${CMAKE_SOURCE_DIR}/include/webserver)
 set(CURRENT_SOURCE_DIR ${CMAKE_SOURCE_DIR}/sources/webserver)
 
+option(BUILD_WEBUI "Build webui/ with npm into www/ before packing web_resources.rcc" OFF)
+if (BUILD_WEBUI)
+    find_program(LUMAHDR_NPM_EXECUTABLE npm REQUIRED)
+    if (NOT EXISTS "${CMAKE_SOURCE_DIR}/webui/node_modules")
+        message(STATUS "LumaHDR: Installing webui dependencies...")
+        execute_process(
+            COMMAND ${LUMAHDR_NPM_EXECUTABLE} ci
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/webui"
+            RESULT_VARIABLE _webui_ci_res
+        )
+        if (NOT _webui_ci_res EQUAL 0)
+            message(FATAL_ERROR "LumaHDR: npm ci failed in webui/")
+        endif()
+    endif()
+    message(STATUS "LumaHDR: Building React/TypeScript WebUI into www/...")
+    execute_process(
+        COMMAND ${LUMAHDR_NPM_EXECUTABLE} run build
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/webui"
+        RESULT_VARIABLE _webui_build_res
+    )
+    if (NOT _webui_build_res EQUAL 0)
+        message(FATAL_ERROR "LumaHDR: npm run build failed in webui/")
+    endif()
+endif()
+
 FILE ( GLOB WebConfig_SOURCES "${CURRENT_HEADER_DIR}/*.h"  "${CURRENT_SOURCE_DIR}/*.h"  "${CURRENT_SOURCE_DIR}/*.cpp" )
 FILE ( GLOB_RECURSE webFiles RELATIVE ${CMAKE_BINARY_DIR}  ${CMAKE_SOURCE_DIR}/www/* )
 

@@ -1,0 +1,88 @@
+name: LumaHDR Native Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  webui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: webui/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lumahdr-www
+          path: www/
+
+  build-linux:
+    needs: webui
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/download-artifact@v4
+        with:
+          name: lumahdr-www
+          path: www/
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build build-essential pkg-config \
+            qt6-base-dev qt6-serialport-dev libqt6networkauth6-dev \
+            libgl1-mesa-dev libusb-1.0-0-dev libturbojpeg0-dev \
+            libssl-dev libzstd-dev libsqlite3-dev libasound2-dev \
+            libavahi-compat-libdnssd-dev python3-dev
+      - name: Configure and build LumaHDR (Linux)
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_WEBUI=OFF
+          cmake --build build --parallel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lumahdr-linux-x64
+          path: |
+            build/bin/hyperhdr
+            build/lib/web_resources.rcc
+
+  build-windows:
+    needs: webui
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/download-artifact@v4
+        with:
+          name: lumahdr-www
+          path: www/
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.3'
+          modules: qtserialport
+          cache: true
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Configure and build LumaHDR (Windows)
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_WEBUI=OFF
+          cmake --build build --parallel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lumahdr-windows-x64
+          path: |
+            build/bin/
