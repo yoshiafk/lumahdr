@@ -21,7 +21,7 @@ export function Switch({ id, label, checked, onChange, disabled }: SwitchProps) 
       className="switch-btn"
       onClick={() => onChange(!checked)}
     >
-      <span>{checked ? 'ON' : 'OFF'}</span>
+      <span>{checked ? 'On' : 'Off'}</span>
       <span className="switch-track" aria-hidden="true">
         <span className="switch-thumb" />
       </span>
@@ -75,7 +75,7 @@ export function Modal({ open, title, onClose, children, footer }: ModalProps) {
           <button
             ref={closeRef}
             type="button"
-            className="btn btn-ghost btn-icon"
+            className="btn btn-icon"
             aria-label="Close dialog"
             onClick={onClose}
           >
@@ -105,15 +105,8 @@ export function StateNotice({
   const role = tone === 'error' ? 'alert' : 'status';
   return (
     <div className="state-box" role={role}>
-      <span
-        className={
-          tone === 'error' ? 'badge badge-danger' : tone === 'loading' ? 'badge badge-info' : 'badge badge-neutral'
-        }
-      >
-        {tone === 'error' ? 'Error' : tone === 'loading' ? 'Loading' : 'Empty'}
-      </span>
       <h2>{title}</h2>
-      <p className="text-muted" style={{ maxWidth: '48ch' }}>{detail}</p>
+      <p className="text-muted" style={{ maxWidth: '42ch' }}>{detail}</p>
       {actionLabel && onAction ? (
         <button type="button" className="btn btn-primary" onClick={onAction}>
           {actionLabel}

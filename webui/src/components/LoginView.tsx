@@ -15,15 +15,14 @@ export function LoginView({ onSubmit, onCancel }: { onSubmit: (password: string)
 
   return (
     <main id="main-content" className="main-area" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '420px' }}>
+      <div style={{ width: '100%', maxWidth: '360px', display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
         <div className="card-title-row">
           <BrandIcon className="brand-icon" />
-          <h1>Sign in to LumaHDR</h1>
+          <h1>LumaHDR</h1>
         </div>
-        <p className="text-muted">Enter your administrator password to unlock hardware and network controls.</p>
         <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
           <div className="field">
-            <label htmlFor="lumahdr-password">Administrator password</label>
+            <label htmlFor="lumahdr-password">Password</label>
             <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
               <input
                 id="lumahdr-password"
@@ -44,18 +43,16 @@ export function LoginView({ onSubmit, onCancel }: { onSubmit: (password: string)
               </button>
             </div>
             <span id="lumahdr-password-hint" className={touched && !isValid ? 'field-error' : 'field-hint'}>
-              {touched && !isValid
-                ? `Password must be at least 8 characters (${password.length}/8 entered).`
-                : 'Minimum 8 characters required by LumaHDR.'}
+              {touched && !isValid ? `Need at least 8 characters (${password.length}/8).` : '8+ characters.'}
             </span>
           </div>
           <div className="btn-row" style={{ justifyContent: 'flex-end' }}>
             {onCancel ? (
-              <button type="button" className="btn" onClick={onCancel}>Back to preview</button>
+              <button type="button" className="btn btn-ghost" onClick={onCancel}>Back</button>
             ) : null}
             <button type="submit" className="btn btn-primary" disabled={!isValid}>
               <LockIcon />
-              <span>Unlock controls</span>
+              <span>Unlock</span>
             </button>
           </div>
         </form>

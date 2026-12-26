@@ -19,29 +19,29 @@ interface NavItem {
 
 const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
   {
-    title: 'Control',
+    title: 'Lights',
     items: [
-      { id: 'control', hash: '#/', label: 'Control Center', icon: () => <ControlIcon /> },
-      { id: 'effects', hash: '#/effects', label: 'Effects & Colors', icon: () => <ColorIcon /> },
-      { id: 'preview', hash: '#/preview', label: 'Live Preview', icon: () => <PreviewIcon /> },
+      { id: 'control', hash: '#/', label: 'Home', icon: () => <ControlIcon /> },
+      { id: 'effects', hash: '#/effects', label: 'Color', icon: () => <ColorIcon /> },
+      { id: 'preview', hash: '#/preview', label: 'Preview', icon: () => <PreviewIcon /> },
     ],
   },
   {
-    title: 'Instance Setup',
+    title: 'Setup',
     items: [
-      { id: 'hardware', hash: '#/hardware', label: 'LED Hardware', icon: () => <LedStripIcon /> },
-      { id: 'processing', hash: '#/processing', label: 'Image Processing', icon: () => <SlidersIcon /> },
-      { id: 'calibration', hash: '#/calibration', label: 'Color & LUT', icon: () => <CalibrationIcon /> },
+      { id: 'hardware', hash: '#/hardware', label: 'LED Strip', icon: () => <LedStripIcon /> },
+      { id: 'processing', hash: '#/processing', label: 'Picture', icon: () => <SlidersIcon /> },
+      { id: 'calibration', hash: '#/calibration', label: 'HDR / LUT', icon: () => <CalibrationIcon /> },
     ],
   },
   {
     title: 'System',
     items: [
-      { id: 'capture', hash: '#/capture', label: 'Video Capturing', icon: () => <CaptureIcon />, scopeTag: 'Global' },
-      { id: 'instances', hash: '#/instances', label: 'Instances & Backup', icon: () => <StackIcon />, scopeTag: 'Global' },
-      { id: 'network', hash: '#/network', label: 'Network & API', icon: () => <NetworkIcon />, scopeTag: 'Global' },
+      { id: 'capture', hash: '#/capture', label: 'Capture', icon: () => <CaptureIcon />, scopeTag: 'Global' },
+      { id: 'instances', hash: '#/instances', label: 'Devices', icon: () => <StackIcon /> },
+      { id: 'network', hash: '#/network', label: 'Network', icon: () => <NetworkIcon /> },
       { id: 'logs', hash: '#/logs', label: 'Logs', icon: () => <LogsIcon /> },
-      { id: 'system', hash: '#/system', label: 'System & Updates', icon: () => <SystemIcon /> },
+      { id: 'system', hash: '#/system', label: 'System', icon: () => <SystemIcon /> },
     ],
   },
 ];
@@ -77,9 +77,9 @@ export function AppShell({ route, children }: { route: RouteId; children: ReactN
 
   return (
     <div className="app-shell">
-      <a href="#main-content" className="skip-link">Skip to main content</a>
+      <a href="#main-content" className="skip-link">Skip to content</a>
       {navOpen ? (
-        <button type="button" className="sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setNavOpen(false)} />
+        <button type="button" className="sidebar-backdrop" aria-label="Close menu" onClick={() => setNavOpen(false)} />
       ) : null}
 
       <aside className={`sidebar ${navOpen ? 'is-open' : ''}`} aria-label="Primary navigation">
@@ -90,8 +90,8 @@ export function AppShell({ route, children }: { route: RouteId; children: ReactN
           </a>
           <button
             type="button"
-            className="btn btn-ghost btn-icon sidebar-close-btn"
-            aria-label="Close navigation menu"
+            className="btn btn-icon sidebar-close-btn"
+            aria-label="Close menu"
             onClick={() => {
               setNavOpen(false);
               menuBtnRef.current?.focus();
@@ -127,10 +127,7 @@ export function AppShell({ route, children }: { route: RouteId; children: ReactN
           ))}
         </nav>
 
-        <div className="sidebar-footer">
-          <span>LumaHDR (HyperHDR fork)</span>
-          <span className="mono-num">MIT License</span>
-        </div>
+        <div className="sidebar-footer">LumaHDR</div>
       </aside>
 
       <header className="topbar">
@@ -138,9 +135,9 @@ export function AppShell({ route, children }: { route: RouteId; children: ReactN
           <button
             ref={menuBtnRef}
             type="button"
-            className="btn menu-toggle-btn topbar-menu-btn"
+            className="btn btn-ghost topbar-menu-btn"
             aria-expanded={navOpen}
-            aria-label="Open navigation menu"
+            aria-label="Open menu"
             onClick={() => setNavOpen((v) => !v)}
           >
             <MenuIcon />
@@ -154,23 +151,23 @@ export function AppShell({ route, children }: { route: RouteId; children: ReactN
               className="btn instance-trigger"
               aria-haspopup="menu"
               aria-expanded={instMenuOpen}
-              aria-label={`Active instance: ${currentInst?.friendly_name ?? 'None'} (${currentInst?.running ? 'ON' : 'OFF'})`}
+              aria-label={`Active device: ${currentInst?.friendly_name ?? 'None'} (${currentInst?.running ? 'On' : 'Off'})`}
               onClick={() => setInstMenuOpen((v) => !v)}
             >
               <span className={`badge ${currentInst?.running ? 'badge-ok' : 'badge-neutral'}`}>
                 <span className="status-dot" aria-hidden="true" />
-                <span className="instance-status-text">{currentInst?.running ? 'ON' : 'OFF'}</span>
+                <span className="instance-status-text">{currentInst?.running ? 'On' : 'Off'}</span>
               </span>
               <span className="instance-trigger-label">
-                {currentInst?.friendly_name ?? 'No instance'}
+                {currentInst?.friendly_name ?? 'No device'}
               </span>
               <span className="instance-chevron" aria-hidden="true"><ChevronDownIcon /></span>
             </button>
 
             {instMenuOpen ? (
-              <div className="dropdown-panel" role="menu" aria-label="Select LED instance">
+              <div className="dropdown-panel" role="menu" aria-label="Select device">
                 {instances.length === 0 ? (
-                  <div className="field-hint" style={{ padding: 'var(--space-2)' }}>No LED instances configured.</div>
+                  <div className="field-hint" style={{ padding: 'var(--space-2)' }}>No devices.</div>
                 ) : (
                   instances.map((inst) => (
                     <button
@@ -186,7 +183,7 @@ export function AppShell({ route, children }: { route: RouteId; children: ReactN
                     >
                       <span>{inst.friendly_name}</span>
                       <span className={`badge ${inst.running ? 'badge-ok' : 'badge-neutral'}`}>
-                        {inst.running ? 'ON' : 'OFF'}
+                        {inst.running ? 'On' : 'Off'}
                       </span>
                     </button>
                   ))
@@ -197,7 +194,13 @@ export function AppShell({ route, children }: { route: RouteId; children: ReactN
         </div>
 
         <div className="topbar-right">
-          <button type="button" className="btn btn-chip topbar-preview-btn" aria-label="Toggle live preview drawer" aria-pressed={previewDrawerOpen} onClick={() => setPreviewDrawerOpen(!previewDrawerOpen)}>
+          <button
+            type="button"
+            className="btn btn-chip topbar-preview-btn"
+            aria-label="Toggle preview drawer"
+            aria-pressed={previewDrawerOpen}
+            onClick={() => setPreviewDrawerOpen(!previewDrawerOpen)}
+          >
             <PreviewIcon />
             <span className="brand-label-desktop">Preview</span>
           </button>
@@ -205,12 +208,18 @@ export function AppShell({ route, children }: { route: RouteId; children: ReactN
             type="button"
             className="btn btn-icon"
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={theme === 'dark' ? 'Light' : 'Dark'}
             onClick={toggleTheme}
           >
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </button>
-          <button type="button" className="btn btn-icon" aria-label="Lock controls" title="Lock controls" onClick={lockSession}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label="Lock"
+            title="Lock"
+            onClick={lockSession}
+          >
             <LockIcon />
           </button>
         </div>
@@ -219,12 +228,12 @@ export function AppShell({ route, children }: { route: RouteId; children: ReactN
       <main id="main-content" className="main-area" tabIndex={-1}>
         <div className="page-container">
           {isMock ? (
-            <div className="banner banner-warn" role="status">
-              <span><strong>[SIMULATED HARDWARE]</strong> Showing preview data because mock mode (?mock=1) is active.</span>
-              <div className="btn-row">
+            <div className="demo-strip" role="status">
+              <span>Demo data (simulated)</span>
+              <div className="demo-strip-links">
                 {(['populated', 'empty', 'loading', 'error'] as const).map((m) => (
-                  <button key={m} type="button" className="btn btn-chip" aria-pressed={dataMode === m} onClick={() => setDataMode(m)}>
-                    {m}
+                  <button key={m} type="button" className="demo-link-btn" aria-pressed={dataMode === m} onClick={() => setDataMode(m)}>
+                    {m === 'populated' ? 'Normal' : m}
                   </button>
                 ))}
               </div>
@@ -241,7 +250,7 @@ export function AppShell({ route, children }: { route: RouteId; children: ReactN
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast-${t.kind}`}>
             <span>{t.text}</span>
-            <button type="button" className="btn btn-ghost btn-icon" aria-label="Dismiss notification" onClick={() => dismissToast(t.id)}>
+            <button type="button" className="btn btn-icon" aria-label="Dismiss" onClick={() => dismissToast(t.id)}>
               <CloseIcon />
             </button>
           </div>

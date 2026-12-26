@@ -3,6 +3,7 @@ import { useApp } from '../AppContext';
 import { MonitorBezelStage } from '../components/MonitorBezelStage';
 import { LivePreviewCanvas } from '../components/LivePreviewCanvas';
 import { StateNotice } from '../components/Controls';
+import { formatSignalSummary } from '../utils/format';
 import { PauseIcon, PlayIcon } from '../components/Icons';
 
 export function LivePreviewPage() {
@@ -11,94 +12,59 @@ export function LivePreviewPage() {
   const allOn = serverInfo?.components.find((c) => c.name === 'ALL')?.enabled ?? true;
   const total = hardware.layout.top + hardware.layout.right + hardware.layout.bottom + hardware.layout.left;
 
-  if (dataMode === 'loading') {
-    return (
-      <>
-        <div className="page-header"><h1>Live Preview</h1></div>
-        <StateNotice tone="loading" title="Connecting LED stream" detail="Subscribing to real-time LED color frames from LumaHDR." />
-      </>
-    );
-  }
-  if (dataMode === 'error') {
-    return (
-      <>
-        <div className="page-header"><h1>Live Preview</h1></div>
-        <StateNotice tone="error" title="Preview stream interrupted" detail="Could not receive live frames from the engine WebSocket." actionLabel="Reconnect" onAction={() => setDataMode('populated')} />
-      </>
-    );
-  }
-  if (dataMode === 'empty' || total === 0) {
-    return (
-      <>
-        <div className="page-header"><h1>Live Preview</h1></div>
-        <StateNotice title="No LEDs mapped yet" detail="Define your top, bottom, left, and right LED counts in LED Hardware to preview output." actionLabel="Configure LEDs" onAction={() => { window.location.hash = '#/hardware'; }} />
-      </>
-    );
-  }
+  if (dataMode === 'loading') return (<><div className="page-header"><h1>Preview</h1></div><StateNotice tone="loading" title="Connecting..." detail="Waiting for LED stream." /></>);
+  if (dataMode === 'error') return (<><div className="page-header"><h1>Preview</h1></div><StateNotice tone="error" title="Stream interrupted" detail="Reconnect to resume." actionLabel="Retry" onAction={() => setDataMode('populated')} /></>);
+  if (dataMode === 'empty' || total === 0) return (<><div className="page-header"><h1>Preview</h1></div><StateNotice title="No LEDs mapped" detail="Set your LED counts in LED Strip." actionLabel="Open LED Strip" onAction={() => { window.location.hash = '#/hardware'; }} /></>);
 
   const downloadSnapshot = () => {
     const canvas = document.querySelector('#export-canvas-host .preview-canvas') as HTMLCanvasElement | null;
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = 'lumahdr-led-preview.png';
+    link.download = 'lumahdr-preview.png';
     link.href = canvas.toDataURL('image/png');
     link.click();
-    notify('Saved preview snapshot as PNG.', 'ok');
+    notify('Saved PNG.', 'ok');
   };
 
-  const modeLabel = !allOn
-    ? 'STANDBY'
-    : streamPaused
-      ? 'STREAM PAUSED'
-      : controlMode === 'color'
-        ? 'SOLID COLOR'
-        : controlMode === 'effect'
-          ? `EFFECT: ${activeEffect.toUpperCase()}`
-          : 'SCREEN SYNC LIVE';
+  const modeLabel = !allOn ? 'Off' : streamPaused ? 'Paused' : controlMode === 'color' ? 'Color' : controlMode === 'effect' ? activeEffect : 'Sync';
 
   return (
     <>
       <div className="page-header">
-        <div>
-          <h1>Live Preview</h1>
-          <p className="page-subtitle">Interactive monitor bezel map with LED pin inspection, pause control, and PNG export.</p>
-        </div>
+        <h1>Preview</h1>
         <div className="btn-row">
           <button type="button" className="btn btn-chip" aria-pressed={streamPaused} onClick={toggleStreamPaused}>
             {streamPaused ? <PlayIcon /> : <PauseIcon />}
-            <span>{streamPaused ? 'Resume stream' : 'Pause stream'}</span>
+            <span>{streamPaused ? 'Resume' : 'Pause'}</span>
           </button>
           <button type="button" className="btn btn-chip" aria-pressed={showNumbers} onClick={() => setShowNumbers((v) => !v)}>
-            {showNumbers ? 'Hide indices' : 'Show indices'}
+            {showNumbers ? 'Hide numbers' : 'Show numbers'}
           </button>
           <button type="button" className="btn btn-primary" onClick={downloadSnapshot}>
-            Download PNG
+            Save PNG
           </button>
         </div>
       </div>
 
-      <section className="card">
-        <MonitorBezelStage
-          layout={hardware.layout}
-          leds={leds}
-          poweredOn={allOn && !streamPaused}
-          modeLabel={modeLabel}
-          signalLabel={serverInfo?.videomode || 'No signal'}
-          controllerLabel={hardware.controllerType.toUpperCase()}
-          showNumbers={showNumbers}
-        />
+      <MonitorBezelStage
+        layout={hardware.layout}
+        leds={leds}
+        poweredOn={allOn && !streamPaused}
+        modeLabel={modeLabel}
+        signalLabel={formatSignalSummary(serverInfo?.videomode, total)}
+        showNumbers={showNumbers}
+      />
 
-        <div id="export-canvas-host" className="sr-only" aria-hidden="true">
-          <LivePreviewCanvas layout={hardware.layout} leds={leds} showNumbers={showNumbers} poweredOn={allOn && !streamPaused} />
-        </div>
+      <div id="export-canvas-host" className="sr-only" aria-hidden="true">
+        <LivePreviewCanvas layout={hardware.layout} leds={leds} showNumbers={showNumbers} poweredOn={allOn && !streamPaused} />
+      </div>
 
-        <div className="grid-stats">
-          <div className="stat-tile"><span className="stat-label">Total LEDs</span><span className="stat-value mono-num">{total}</span></div>
-          <div className="stat-tile"><span className="stat-label">Direction</span><span className="stat-value" style={{ fontSize: '1rem' }}>{hardware.layout.direction}</span></div>
-          <div className="stat-tile"><span className="stat-label">Controller</span><span className="stat-value mono-num" style={{ fontSize: '1rem' }}>{hardware.controllerType.toUpperCase()}</span></div>
-          <div className="stat-tile"><span className="stat-label">Stream</span><span className="stat-value" style={{ fontSize: '1rem' }}>{streamPaused ? 'Paused' : 'Live'}</span></div>
-        </div>
-      </section>
+      <div className="grid-stats">
+        <div className="stat-tile"><span className="stat-label">LEDs</span><span className="stat-value mono-num">{total}</span></div>
+        <div className="stat-tile"><span className="stat-label">Direction</span><span className="stat-value" style={{ fontSize: '1.0625rem' }}>{hardware.layout.direction === 'clockwise' ? 'Clockwise' : 'Counter-clockwise'}</span></div>
+        <div className="stat-tile"><span className="stat-label">Controller</span><span className="stat-value mono-num" style={{ fontSize: '1.0625rem' }}>{hardware.controllerType.toUpperCase()}</span></div>
+        <div className="stat-tile"><span className="stat-label">Status</span><span className="stat-value" style={{ fontSize: '1.0625rem' }}>{streamPaused ? 'Paused' : 'Live'}</span></div>
+      </div>
     </>
   );
 }

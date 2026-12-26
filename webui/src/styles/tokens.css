@@ -1,24 +1,20 @@
-/* LumaHDR Tactile Cinema Console tokens (WCAG AA verified; see /DESIGN.md) */
+/* LumaHDR open-canvas cinema tokens (WCAG AA verified; see /DESIGN.md) */
 
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
   --bg-canvas: #0E0E10;
-  --bg-surface: #16161A;
-  --bg-elevated: #202026;
+  --bg-surface: #151519;
+  --bg-elevated: #212128;
   --bg-backdrop: rgba(6, 6, 8, 0.78);
-  --stage-bg: #0A0A0C;
-  --bezel-outer: #1C1C22;
-  --bezel-inner: #0F0F12;
-  --bevel-top: rgba(255, 255, 255, 0.08);
-  --bevel-well: rgba(0, 0, 0, 0.35);
+  --stage-bg: #0E0E10;
 
-  --border-subtle: #2C2C34;
+  --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: #6B6B7A;
 
   --text-primary: #F3F2EE;
-  --text-secondary: #A6A4B0;
+  --text-secondary: #9F9DAA;
 
   --accent-text: #FBBF24;
   --accent-fill: #F59E0B;
@@ -46,18 +42,17 @@
   --status-info-bg: #172235;
   --status-info-text: #BFDBFE;
 
-  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.62);
-  --panel-bevel: inset 0 1px 0 var(--bevel-top);
+  --shadow-overlay: 0 18px 44px rgba(0, 0, 0, 0.62);
 
-  --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-stage: 14px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-stage: 16px;
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  --topbar-height: 58px;
-  --sidebar-width: 256px;
+  --topbar-height: 56px;
+  --sidebar-width: 228px;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -65,7 +60,7 @@
   --space-4: 1rem;
   --space-5: 1.25rem;
   --space-6: 1.5rem;
-  --space-8: 2rem;
+  --space-8: 2.25rem;
 
   --tick-color: rgba(255, 255, 255, 0.22);
 }
@@ -73,17 +68,13 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg-canvas: #F4F2ED;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #EAE7DF;
+  --bg-canvas: #F6F4EF;
+  --bg-surface: #ECE9E1;
+  --bg-elevated: #FFFFFF;
   --bg-backdrop: rgba(24, 23, 21, 0.48);
-  --stage-bg: #19181B;
-  --bezel-outer: #26252B;
-  --bezel-inner: #121215;
-  --bevel-top: rgba(255, 255, 255, 0.7);
-  --bevel-well: rgba(24, 23, 21, 0.06);
+  --stage-bg: #18171A;
 
-  --border-subtle: #D5D0C5;
+  --border-subtle: rgba(24, 23, 21, 0.10);
   --border-strong: #6B665C;
 
   --text-primary: #181715;
@@ -115,8 +106,7 @@
   --status-info-bg: #DBEAFE;
   --status-info-text: #1E40AF;
 
-  --shadow-overlay: 0 12px 32px rgba(24, 23, 21, 0.18);
-  --panel-bevel: inset 0 1px 0 var(--bevel-top);
+  --shadow-overlay: 0 14px 34px rgba(24, 23, 21, 0.18);
 
   --tick-color: rgba(24, 23, 21, 0.25);
 }

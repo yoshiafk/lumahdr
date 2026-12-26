@@ -4,34 +4,31 @@ import { StateNotice } from '../components/Controls';
 export function CalibrationPage() {
   const { dataMode, setDataMode, luts, installLut, runCalibration } = useApp();
 
-  if (dataMode === 'loading') return (<><div className="page-header"><h1>Color &amp; LUT</h1></div><StateNotice tone="loading" title="Loading LUT catalog" detail="Checking installed HDR tone-mapping tables on disk." /></>);
-  if (dataMode === 'error') return (<><div className="page-header"><h1>Color &amp; LUT</h1></div><StateNotice tone="error" title="Could not check LUT status" detail="Failed to inspect the local LUT directory." actionLabel="Retry" onAction={() => setDataMode('populated')} /></>);
+  if (dataMode === 'loading') return (<><div className="page-header"><h1>HDR / LUT</h1></div><StateNotice tone="loading" title="Loading..." detail="Checking installed color tables." /></>);
+  if (dataMode === 'error') return (<><div className="page-header"><h1>HDR / LUT</h1></div><StateNotice tone="error" title="Could not load LUTs" detail="Try again." actionLabel="Retry" onAction={() => setDataMode('populated')} /></>);
 
   return (
     <>
       <div className="page-header">
-        <div>
-          <h1>Color &amp; LUT</h1>
-          <p className="page-subtitle">Manage HDR-to-SDR lookup tables and verify reference test patterns.</p>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={runCalibration}>Run Calibration Check</button>
+        <h1>HDR / LUT</h1>
+        <button type="button" className="btn btn-primary" onClick={runCalibration}>Calibrate</button>
       </div>
 
       {dataMode === 'empty' || luts.length === 0 ? (
-        <StateNotice title="No LUT packages found" detail="Download an HDR tone-mapping LUT package to improve dark-room color accuracy on HDR10 inputs." />
+        <StateNotice title="No LUT files" detail="Download a color table for HDR inputs." />
       ) : (
         <div className="grid-3">
           {luts.map((lut) => (
             <article key={lut.id} className="card">
               <div className="card-header">
                 <h2>{lut.name}</h2>
-                <span className={`badge ${lut.installed ? 'badge-ok' : 'badge-neutral'}`}>{lut.installed ? 'Installed' : 'Available'}</span>
+                {lut.installed ? <span className="badge badge-ok">Active</span> : null}
               </div>
-              <p className="text-muted">{lut.description}</p>
+              <p className="text-muted" style={{ fontSize: '0.875rem' }}>{lut.description}</p>
               <div className="card-header">
                 <span className="field-hint mono-num">{lut.sizeLabel}</span>
-                <button type="button" className={`btn ${lut.installed ? '' : 'btn-primary'}`} disabled={lut.installed} onClick={() => installLut(lut.id)}>
-                  {lut.installed ? 'Active' : 'Install LUT'}
+                <button type="button" className={`btn ${lut.installed ? 'btn-ghost' : 'btn-primary'}`} disabled={lut.installed} onClick={() => installLut(lut.id)}>
+                  {lut.installed ? 'Installed' : 'Install'}
                 </button>
               </div>
             </article>
@@ -39,15 +36,14 @@ export function CalibrationPage() {
         </div>
       )}
 
-      <section className="card">
-        <h2>Reference Pattern</h2>
-        <p className="field-hint">Display this reference target on the captured HDMI input when calibrating white balance and gamma.</p>
+      <section className="card-open">
+        <h2>Test Pattern</h2>
         <img
           src="./img/lut/sample.png"
-          alt="HDR LUT reference calibration color pattern"
+          alt="HDR calibration pattern"
           width={640}
           height={360}
-          style={{ width: '100%', maxWidth: '480px', height: 'auto', borderRadius: 'var(--radius-control)', border: '1px solid var(--border-subtle)' }}
+          style={{ width: '100%', maxWidth: '460px', height: 'auto', borderRadius: 'var(--radius-control)' }}
         />
       </section>
     </>

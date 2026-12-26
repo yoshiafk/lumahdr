@@ -7,14 +7,13 @@ export interface MonitorBezelStageProps {
   poweredOn: boolean;
   modeLabel: string;
   signalLabel: string;
-  controllerLabel: string;
   compact?: boolean;
   showNumbers?: boolean;
 }
 
 interface LedNode {
   index: number;
-  edge: 'TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT';
+  edge: 'Top' | 'Right' | 'Bottom' | 'Left';
   color: RgbColor;
   isGap?: boolean;
 }
@@ -58,14 +57,12 @@ export function MonitorBezelStage({
   poweredOn,
   modeLabel,
   signalLabel,
-  controllerLabel,
   compact = false,
   showNumbers = false,
 }: MonitorBezelStageProps) {
   const [hoveredLed, setHoveredLed] = useState<LedNode | null>(null);
   const [pinnedLed, setPinnedLed] = useState<LedNode | null>(null);
 
-  const totalPhysical = Math.max(0, layout.top + layout.right + layout.bottom + layout.left);
   const maxHoriz = compact ? 16 : 24;
   const maxVert = compact ? 10 : 14;
 
@@ -76,10 +73,10 @@ export function MonitorBezelStage({
     };
 
     const physicalOrder: Array<{ edge: LedNode['edge']; offset: number }> = [];
-    for (let i = 0; i < layout.top; i++) physicalOrder.push({ edge: 'TOP', offset: i });
-    for (let i = 0; i < layout.right; i++) physicalOrder.push({ edge: 'RIGHT', offset: i });
-    for (let i = 0; i < layout.bottom; i++) physicalOrder.push({ edge: 'BOTTOM', offset: i });
-    for (let i = 0; i < layout.left; i++) physicalOrder.push({ edge: 'LEFT', offset: i });
+    for (let i = 0; i < layout.top; i++) physicalOrder.push({ edge: 'Top', offset: i });
+    for (let i = 0; i < layout.right; i++) physicalOrder.push({ edge: 'Right', offset: i });
+    for (let i = 0; i < layout.bottom; i++) physicalOrder.push({ edge: 'Bottom', offset: i });
+    for (let i = 0; i < layout.left; i++) physicalOrder.push({ edge: 'Left', offset: i });
 
     const mapped =
       layout.direction === 'counter-clockwise'
@@ -92,32 +89,32 @@ export function MonitorBezelStage({
     };
 
     const top: LedNode[] = sampleEdge(layout.top, maxHoriz).map((off) => {
-      const idx = indexFor('TOP', off);
-      return { index: idx, edge: 'TOP', color: pickColor(idx) };
+      const idx = indexFor('Top', off);
+      return { index: idx, edge: 'Top', color: pickColor(idx) };
     });
 
     const right: LedNode[] = sampleEdge(layout.right, maxVert).map((off) => {
-      const idx = indexFor('RIGHT', off);
-      return { index: idx, edge: 'RIGHT', color: pickColor(idx) };
+      const idx = indexFor('Right', off);
+      return { index: idx, edge: 'Right', color: pickColor(idx) };
     });
 
     const bottomRaw = sampleEdge(layout.bottom, maxHoriz).map((off) => {
-      const idx = indexFor('BOTTOM', layout.bottom - 1 - off);
-      return { index: idx, edge: 'BOTTOM' as const, color: pickColor(idx) };
+      const idx = indexFor('Bottom', layout.bottom - 1 - off);
+      return { index: idx, edge: 'Bottom' as const, color: pickColor(idx) };
     });
     const bottom: LedNode[] = [];
     if (layout.gap > 0 && bottomRaw.length >= 4) {
       const mid = Math.floor(bottomRaw.length / 2);
       bottom.push(...bottomRaw.slice(0, mid));
-      bottom.push({ index: -1, edge: 'BOTTOM', color: { r: 0, g: 0, b: 0 }, isGap: true });
+      bottom.push({ index: -1, edge: 'Bottom', color: { r: 0, g: 0, b: 0 }, isGap: true });
       bottom.push(...bottomRaw.slice(mid));
     } else {
       bottom.push(...bottomRaw);
     }
 
     const left: LedNode[] = sampleEdge(layout.left, maxVert).map((off) => {
-      const idx = indexFor('LEFT', layout.left - 1 - off);
-      return { index: idx, edge: 'LEFT', color: pickColor(idx) };
+      const idx = indexFor('Left', layout.left - 1 - off);
+      return { index: idx, edge: 'Left', color: pickColor(idx) };
     });
 
     const topAvg = avgColor(top.map((n) => n.color));
@@ -144,7 +141,7 @@ export function MonitorBezelStage({
         type="button"
         className={`led-node-btn ${isSelected ? 'is-selected' : ''}`}
         style={{ backgroundColor: poweredOn ? `rgb(${node.color.r}, ${node.color.g}, ${node.color.b})` : '#2C2C34' }}
-        aria-label={`LED ${node.index}, ${node.edge} edge, ${hex}`}
+        aria-label={`LED ${node.index}, ${node.edge}, ${hex}`}
         aria-pressed={pinnedLed?.index === node.index}
         onMouseEnter={() => setHoveredLed(node)}
         onMouseLeave={() => setHoveredLed(null)}
@@ -161,7 +158,7 @@ export function MonitorBezelStage({
   const lastBottom = bottomNodes.filter((n) => !n.isGap)[0]?.index;
 
   return (
-    <div className={`monitor-stage-bay ${compact ? 'is-compact' : ''}`} aria-label="Realistic monitor bezel stage">
+    <div className={`monitor-stage-bay ${compact ? 'is-compact' : ''}`} aria-label="Monitor preview">
       <div
         className={`monitor-halo ${poweredOn ? '' : 'is-off'}`}
         style={{ backgroundImage: haloGradient }}
@@ -170,21 +167,21 @@ export function MonitorBezelStage({
 
       <div className="monitor-assembly">
         <div className="monitor-perimeter-frame">
-          <div className="monitor-edge monitor-edge-top" role="group" aria-label="Top edge LEDs">
+          <div className="monitor-edge monitor-edge-top" role="group" aria-label="Top LEDs">
             {topNodes.map((n, i) => renderNode(n, `t-${i}`))}
           </div>
-          <div className="monitor-edge monitor-edge-right" role="group" aria-label="Right edge LEDs">
+          <div className="monitor-edge monitor-edge-right" role="group" aria-label="Right LEDs">
             {rightNodes.map((n, i) => renderNode(n, `r-${i}`))}
           </div>
-          <div className="monitor-edge monitor-edge-bottom" role="group" aria-label="Bottom edge LEDs">
+          <div className="monitor-edge monitor-edge-bottom" role="group" aria-label="Bottom LEDs">
             {bottomNodes.map((n, i) => renderNode(n, `b-${i}`))}
           </div>
-          <div className="monitor-edge monitor-edge-left" role="group" aria-label="Left edge LEDs">
+          <div className="monitor-edge monitor-edge-left" role="group" aria-label="Left LEDs">
             {leftNodes.map((n, i) => renderNode(n, `l-${i}`))}
           </div>
 
           <div className="monitor-bezel">
-            <div className="monitor-screen" style={{ position: 'relative' }}>
+            <div className="monitor-screen">
               {showNumbers ? (
                 <>
                   {firstTop !== undefined ? <span className="led-corner-idx led-idx-tl">#{firstTop}</span> : null}
@@ -195,10 +192,6 @@ export function MonitorBezelStage({
               ) : null}
               <span className="monitor-screen-mode">{modeLabel}</span>
               <span className="monitor-screen-meta">{signalLabel}</span>
-              <span className="monitor-screen-led-tag">
-                {totalPhysical} LEDs ({controllerLabel})
-                {showNumbers && activeLed ? ` | #${activeLed.index}` : ''}
-              </span>
             </div>
           </div>
         </div>
@@ -210,30 +203,26 @@ export function MonitorBezelStage({
         ) : null}
       </div>
 
-      <div className="led-inspector-bar" role="status" aria-live="polite">
-        <div className="led-inspector-meta">
-          {activeLed ? (
-            <>
-              <span
-                className="led-swatch-chip"
-                style={{ backgroundColor: poweredOn ? toHex(activeLed.color) : '#2C2C34' }}
-                aria-hidden="true"
-              />
-              <span>
-                LED #{activeLed.index} | {activeLed.edge} | RGB({activeLed.color.r}, {activeLed.color.g}, {activeLed.color.b}) | {toHex(activeLed.color)}
-              </span>
-            </>
-          ) : (
-            <span style={{ color: '#A6A4B0' }}>
-              Hover, focus, or tap any perimeter LED to inspect index and color.
+      <div className="led-inspector-line" role="status" aria-live="polite">
+        {activeLed ? (
+          <>
+            <span
+              className="led-swatch-chip"
+              style={{ backgroundColor: poweredOn ? toHex(activeLed.color) : '#2C2C34' }}
+              aria-hidden="true"
+            />
+            <span>
+              LED #{activeLed.index} · {activeLed.edge} · {toHex(activeLed.color)}
             </span>
-          )}
-        </div>
-        {pinnedLed ? (
-          <button type="button" className="led-inspector-clear" onClick={() => setPinnedLed(null)}>
-            Clear pin
-          </button>
-        ) : null}
+            {pinnedLed ? (
+              <button type="button" className="led-clear-btn" onClick={() => setPinnedLed(null)}>
+                Clear
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <span>Tap or hover an LED</span>
+        )}
       </div>
     </div>
   );

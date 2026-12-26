@@ -1,6 +1,7 @@
 import { useApp } from '../AppContext';
 import { StateNotice, Switch } from '../components/Controls';
 import { MonitorBezelStage } from '../components/MonitorBezelStage';
+import { formatComponentName, formatSignalSummary } from '../utils/format';
 import { PauseIcon, PlayIcon, PowerIcon } from '../components/Icons';
 
 export function ControlCenterPage() {
@@ -8,75 +9,65 @@ export function ControlCenterPage() {
     dataMode, setDataMode, serverInfo, perf, leds, hardware, controlMode,
     activeColor, activeEffect, streamPaused, toggleStreamPaused,
     setComponentState, setSolidColor, playEffect,
-    returnToAutoSource, setSourcePriority, setHdrMode, setPreviewDrawerOpen,
+    returnToAutoSource, setSourcePriority, setHdrMode,
   } = useApp();
 
   if (dataMode === 'loading') {
     return (
       <>
-        <div className="page-header"><div><h1>Control Center</h1></div></div>
-        <StateNotice tone="loading" title="Reading engine status" detail="Waiting for active video source, component states, and LED telemetry from LumaHDR." />
+        <div className="page-header"><h1>Home</h1></div>
+        <StateNotice tone="loading" title="Connecting..." detail="Loading lights and status." />
       </>
     );
   }
   if (dataMode === 'error') {
     return (
       <>
-        <div className="page-header"><div><h1>Control Center</h1></div></div>
-        <StateNotice tone="error" title="Could not load lighting status" detail="The service returned an error while requesting serverinfo. Check the daemon logs or retry." actionLabel="Retry status" onAction={() => setDataMode('populated')} />
+        <div className="page-header"><h1>Home</h1></div>
+        <StateNotice tone="error" title="Could not load lights" detail="Check that LumaHDR is running." actionLabel="Retry" onAction={() => setDataMode('populated')} />
       </>
     );
   }
   if (dataMode === 'empty' || !serverInfo) {
     return (
       <>
-        <div className="page-header"><div><h1>Control Center</h1></div></div>
-        <StateNotice title="No active capture sources yet" detail="Connect an HDMI capture device, configure an LED strip, or pick a solid color to drive your lights." actionLabel="Open LED Hardware" onAction={() => { window.location.hash = '#/hardware'; }} />
+        <div className="page-header"><h1>Home</h1></div>
+        <StateNotice title="No lights set up yet" detail="Add an LED strip or connect a capture device to start." actionLabel="Open LED Strip" onAction={() => { window.location.hash = '#/hardware'; }} />
       </>
     );
   }
 
   const allOn = serverInfo.components.find((c) => c.name === 'ALL')?.enabled ?? true;
-  const visibleSource = serverInfo.priorities.find((p) => p.visible);
+  const totalLeds = hardware.layout.top + hardware.layout.right + hardware.layout.bottom + hardware.layout.left;
 
   const modeLabel = !allOn
-    ? 'STANDBY'
-    : controlMode === 'color'
-      ? 'SOLID COLOR'
-      : controlMode === 'effect'
-        ? `EFFECT: ${activeEffect.toUpperCase()}`
-        : 'SCREEN SYNC ACTIVE';
+    ? 'Off'
+    : streamPaused
+      ? 'Paused'
+      : controlMode === 'color'
+        ? 'Color'
+        : controlMode === 'effect'
+          ? activeEffect
+          : 'Sync';
 
   return (
     <>
-      <div className="page-header">
-        <div>
-          <h1>Control Center</h1>
-          <p className="page-subtitle">Anodized lighting bay with live monitor bezel telemetry and source routing.</p>
-        </div>
-        <div className="btn-row">
-          <span className={`badge ${allOn ? 'badge-ok' : 'badge-neutral'}`}>
-            <span className="status-dot" aria-hidden="true" />
-            {allOn ? 'Output Active' : 'Standby'}
-          </span>
-        </div>
-      </div>
+      <h1 className="sr-only">Home</h1>
 
       {perf.undervoltage ? (
         <div className="banner banner-danger" role="alert">
-          <span><strong>Undervoltage detected.</strong> Check the host power supply to prevent LED flicker or USB capture drops.</span>
-          <a href="#/logs" className="btn">Open logs</a>
+          <span>Low power warning. Check your power supply.</span>
+          <a href="#/logs" className="btn">Logs</a>
         </div>
       ) : null}
 
-      <section className="ambient-stage" aria-label="Live Ambient Console Stage">
+      <section className="ambient-stage" aria-label="Lighting stage">
         <MonitorBezelStage
           layout={hardware.layout}
           leds={leds}
           poweredOn={allOn && !streamPaused}
-          modeLabel={streamPaused ? 'PREVIEW PAUSED' : modeLabel}
-          signalLabel={`${serverInfo.videomode || 'No signal'} | ${visibleSource ? visibleSource.owner : 'Idle'}`}
-          controllerLabel={hardware.controllerType.toUpperCase()}
+          modeLabel={modeLabel}
+          signalLabel={formatSignalSummary(serverInfo.videomode, totalLeds)}
           showNumbers
         />
 
@@ -89,103 +80,93 @@ export function ControlCenterPage() {
               onClick={() => setComponentState('ALL', !allOn)}
             >
               <PowerIcon />
-              <span>{allOn ? 'Lights ON' : 'Turn Lights ON'}</span>
+              <span>{allOn ? 'On' : 'Turn On'}</span>
             </button>
-            <button type="button" className="btn btn-chip" aria-pressed={streamPaused} onClick={toggleStreamPaused}>
+            <button type="button" className="btn btn-ghost" aria-pressed={streamPaused} onClick={toggleStreamPaused}>
               {streamPaused ? <PlayIcon /> : <PauseIcon />}
-              <span>{streamPaused ? 'Resume preview' : 'Pause preview'}</span>
-            </button>
-            <button type="button" className="btn" onClick={() => setPreviewDrawerOpen(true)}>
-              Open Preview Drawer
+              <span>{streamPaused ? 'Resume' : 'Pause'}</span>
             </button>
           </div>
 
-          <div role="group" aria-label="Quick lighting mode" className="btn-row">
-            <button type="button" className="btn btn-chip" aria-pressed={controlMode === 'auto'} onClick={returnToAutoSource}>
-              Auto Capture
+          <div className="mode-rail" role="group" aria-label="Mode">
+            <button type="button" className="mode-rail-btn" aria-pressed={allOn && controlMode === 'auto'} onClick={returnToAutoSource}>
+              Sync
             </button>
-            <button type="button" className="btn btn-chip" aria-pressed={controlMode === 'color'} onClick={() => setSolidColor(activeColor)}>
-              Solid Color
+            <button type="button" className="mode-rail-btn" aria-pressed={allOn && controlMode === 'color'} onClick={() => setSolidColor(activeColor)}>
+              Color
             </button>
-            <button type="button" className="btn btn-chip" aria-pressed={controlMode === 'effect'} onClick={() => playEffect(activeEffect)}>
-              Effect: {activeEffect}
+            <button type="button" className="mode-rail-btn" aria-pressed={allOn && controlMode === 'effect'} onClick={() => playEffect(activeEffect)}>
+              Effect
             </button>
-            <button type="button" className="btn btn-chip" aria-pressed={!allOn} onClick={() => setComponentState('ALL', false)}>
-              Standby
+            <button type="button" className="mode-rail-btn" aria-pressed={!allOn} onClick={() => setComponentState('ALL', false)}>
+              Off
             </button>
           </div>
         </div>
       </section>
 
-      <section aria-label="System health metrics" className="grid-stats">
+      <section aria-label="Live stats" className="grid-stats">
         <div className="stat-tile">
-          <span className="stat-label">Capture FPS</span>
-          <span className="stat-value mono-num">{perf.grabberFps !== undefined ? perf.grabberFps.toFixed(1) : 'N/A'}</span>
+          <span className="stat-label">Capture</span>
+          <span className="stat-value mono-num">{perf.grabberFps !== undefined ? `${perf.grabberFps.toFixed(0)} fps` : 'N/A'}</span>
         </div>
         <div className="stat-tile">
-          <span className="stat-label">LED Output FPS</span>
-          <span className="stat-value mono-num">{perf.ledFps !== undefined ? perf.ledFps.toFixed(1) : 'N/A'}</span>
+          <span className="stat-label">Output</span>
+          <span className="stat-value mono-num">{perf.ledFps !== undefined ? `${perf.ledFps.toFixed(0)} fps` : 'N/A'}</span>
         </div>
         <div className="stat-tile">
-          <span className="stat-label">CPU Load</span>
+          <span className="stat-label">CPU</span>
           <span className="stat-value mono-num">{perf.cpuUsage !== undefined ? `${perf.cpuUsage.toFixed(1)}%` : 'N/A'}</span>
         </div>
         <div className="stat-tile">
-          <span className="stat-label">Host Temp</span>
-          <span className="stat-value mono-num">{perf.temperatureC !== undefined ? `${perf.temperatureC} C` : 'N/A'}</span>
+          <span className="stat-label">Temp</span>
+          <span className="stat-value mono-num">{perf.temperatureC !== undefined ? `${perf.temperatureC}°C` : 'N/A'}</span>
         </div>
       </section>
 
       <div className="grid-2">
-        <section className="card" aria-labelledby="sources-heading">
+        <section className="card-open" aria-labelledby="sources-heading">
           <div className="card-header">
-            <h2 id="sources-heading">Priority Sources</h2>
+            <h2 id="sources-heading">Inputs</h2>
             <button type="button" className="btn btn-chip" aria-pressed={serverInfo.priorities_autoselect} onClick={returnToAutoSource}>
-              Return to Auto
+              Auto
             </button>
           </div>
           <div>
             {serverInfo.priorities.length === 0 ? (
-              <p className="text-muted">No input sources registered.</p>
+              <p className="text-muted">No inputs found.</p>
             ) : (
               serverInfo.priorities.map((src) => (
                 <div key={`${src.priority}-${src.owner}`} className="setting-row">
                   <div className="setting-meta">
                     <div className="btn-row">
-                      <strong>{src.owner}</strong>
-                      {src.visible ? <span className="badge badge-ok">Visible</span> : <span className="badge badge-neutral">Standby</span>}
+                      <span>{src.owner}</span>
+                      {src.visible ? <span className="badge badge-ok">Active</span> : null}
                     </div>
-                    <span className="field-hint mono-num">Priority {src.priority} ({src.componentId})</span>
                   </div>
-                  <button type="button" className="btn" aria-pressed={src.visible} onClick={() => setSourcePriority(src.priority)}>
-                    {src.visible ? 'Active' : 'Select'}
+                  <button type="button" className="btn btn-ghost" aria-pressed={src.visible} onClick={() => setSourcePriority(src.priority)}>
+                    {src.visible ? 'Selected' : 'Use'}
                   </button>
                 </div>
               ))
             )}
-          </div>
-          <div className="setting-row">
-            <div className="setting-meta">
-              <strong>HDR Tone Mapping</strong>
-              <span className="field-hint">Apply installed LUT when receiving HDR video frames.</span>
+            <div className="setting-row">
+              <span>HDR</span>
+              <Switch label="HDR" checked={serverInfo.videomodehdr === 1} onChange={setHdrMode} />
             </div>
-            <Switch label="Toggle HDR tone mapping" checked={serverInfo.videomodehdr === 1} onChange={setHdrMode} />
           </div>
         </section>
 
-        <section className="card" aria-labelledby="components-heading">
+        <section className="card-open" aria-labelledby="modules-heading">
           <div className="card-header">
-            <h2 id="components-heading">Components</h2>
-            <a href="#/hardware" className="btn btn-ghost">Hardware setup</a>
+            <h2 id="modules-heading">Controls</h2>
+            <a href="#/hardware" className="btn btn-ghost">LED Strip</a>
           </div>
           <div>
             {serverInfo.components.map((comp) => (
               <div key={comp.name} className="setting-row">
-                <div className="setting-meta">
-                  <strong>{comp.name}</strong>
-                  <span className="field-hint">{comp.name === 'ALL' ? 'Master output switch for this instance' : 'Pipeline module'}</span>
-                </div>
-                <Switch label={`Toggle ${comp.name}`} checked={comp.enabled} onChange={(next) => setComponentState(comp.name, next)} />
+                <span>{formatComponentName(comp.name)}</span>
+                <Switch label={formatComponentName(comp.name)} checked={comp.enabled} onChange={(next) => setComponentState(comp.name, next)} />
               </div>
             ))}
           </div>

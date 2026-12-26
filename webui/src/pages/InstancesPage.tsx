@@ -7,8 +7,8 @@ export function InstancesPage() {
   const [newName, setNewName] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
 
-  if (dataMode === 'loading') return (<><div className="page-header"><h1>Instances &amp; Backup</h1></div><StateNotice tone="loading" title="Loading instances" detail="Reading multi-instance definitions from the database." /></>);
-  if (dataMode === 'error') return (<><div className="page-header"><h1>Instances &amp; Backup</h1></div><StateNotice tone="error" title="Could not load instances" detail="Database query failed while reading instance list." actionLabel="Retry" onAction={() => setDataMode('populated')} /></>);
+  if (dataMode === 'loading') return (<><div className="page-header"><h1>Devices</h1></div><StateNotice tone="loading" title="Loading..." detail="Reading devices." /></>);
+  if (dataMode === 'error') return (<><div className="page-header"><h1>Devices</h1></div><StateNotice tone="error" title="Could not load devices" detail="Try again." actionLabel="Retry" onAction={() => setDataMode('populated')} /></>);
 
   const instances = serverInfo?.instance ?? [];
   const validName = newName.trim().length >= 3;
@@ -23,36 +23,30 @@ export function InstancesPage() {
   return (
     <>
       <div className="page-header">
-        <div>
-          <div className="btn-row">
-            <h1>Instances &amp; Backup</h1>
-            <span className="badge badge-warn">Global</span>
-          </div>
-          <p className="page-subtitle">Manage multiple independent LED outputs and back up configuration JSON.</p>
-        </div>
+        <h1>Devices</h1>
       </div>
 
       <div className="grid-2">
-        <section className="card">
-          <h2>LED Instances</h2>
+        <section className="card-open">
+          <h2>Zones</h2>
           {dataMode === 'empty' || instances.length === 0 ? (
-            <StateNotice title="No LED instances" detail="Create your first LED instance below to start mapping lights." />
+            <StateNotice title="No devices" detail="Add a zone below." />
           ) : (
             <div className="table-scroll">
               <table className="data-table">
                 <thead>
-                  <tr><th>Name</th><th>Status</th><th>Actions</th></tr>
+                  <tr><th>Name</th><th>State</th><th>Actions</th></tr>
                 </thead>
                 <tbody>
                   {instances.map((inst) => (
                     <tr key={inst.instance}>
-                      <td><strong>{inst.friendly_name}</strong></td>
+                      <td>{inst.friendly_name}</td>
                       <td>
-                        <span className={`badge ${inst.running ? 'badge-ok' : 'badge-neutral'}`}>{inst.running ? 'Running' : 'Stopped'}</span>
+                        <span className={`badge ${inst.running ? 'badge-ok' : 'badge-neutral'}`}>{inst.running ? 'On' : 'Off'}</span>
                       </td>
                       <td>
                         <div className="btn-row">
-                          <button type="button" className="btn" onClick={() => toggleInstanceRunning(inst.instance, !inst.running)}>
+                          <button type="button" className="btn btn-ghost" onClick={() => toggleInstanceRunning(inst.instance, !inst.running)}>
                             {inst.running ? 'Stop' : 'Start'}
                           </button>
                           {inst.instance !== 0 ? (
@@ -69,38 +63,36 @@ export function InstancesPage() {
             </div>
           )}
 
-          <div className="field" style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 'var(--space-4)' }}>
-            <label htmlFor="new-instance-name">New instance name</label>
+          <div className="field" style={{ marginTop: 'var(--space-3)' }}>
+            <label htmlFor="new-instance-name">Add zone</label>
             <div className="btn-row">
-              <input id="new-instance-name" className="input" style={{ flex: '1 1 200px' }} placeholder="e.g. Bedroom Strip" value={newName} onChange={(e) => setNewName(e.target.value)} />
+              <input id="new-instance-name" className="input" style={{ flex: '1 1 180px' }} placeholder="Bedroom Strip" value={newName} onChange={(e) => setNewName(e.target.value)} />
               <button type="button" className="btn btn-primary" disabled={!validName} onClick={() => { createInstance(newName); setNewName(''); }}>
-                Create Instance
+                Add
               </button>
             </div>
-            <span className="field-hint">Enter at least 3 characters to enable creation.</span>
           </div>
         </section>
 
-        <section className="card">
-          <h2>Configuration Backup</h2>
-          <p className="text-muted">Export your current LumaHDR settings as a portable JSON file, or restore a previous backup.</p>
+        <section className="card-open">
+          <h2>Backup</h2>
           <div className="field">
-            <label htmlFor="backup-file-input">Import backup JSON</label>
+            <label htmlFor="backup-file-input">Import JSON</label>
             <input id="backup-file-input" type="file" accept=".json,application/json" className="input" onChange={onFileImport} />
           </div>
-          <div className="btn-row">
-            <button type="button" className="btn btn-primary" onClick={exportBackup}>Export Backup JSON</button>
+          <div>
+            <button type="button" className="btn btn-primary" onClick={exportBackup}>Export JSON</button>
           </div>
         </section>
       </div>
 
       <Modal
         open={deleteTarget !== null}
-        title="Delete LED instance?"
+        title="Delete device?"
         onClose={() => setDeleteTarget(null)}
         footer={
           <>
-            <button type="button" className="btn" onClick={() => setDeleteTarget(null)}>Cancel</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setDeleteTarget(null)}>Cancel</button>
             <button
               type="button"
               className="btn btn-danger"
@@ -109,12 +101,12 @@ export function InstancesPage() {
                 setDeleteTarget(null);
               }}
             >
-              Confirm Delete
+              Delete
             </button>
           </>
         }
       >
-        <p>This will permanently remove <strong>{deleteTarget?.name}</strong> and its LED layout configuration.</p>
+        <p>Remove <strong>{deleteTarget?.name}</strong> and its layout?</p>
       </Modal>
     </>
   );

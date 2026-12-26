@@ -8,62 +8,44 @@ export function HardwarePage() {
   const [draft, setDraft] = useState(hardware);
   const total = draft.layout.top + draft.layout.bottom + draft.layout.left + draft.layout.right;
 
-  if (dataMode === 'loading') {
-    return (
-      <>
-        <div className="page-header"><h1>LED Hardware</h1></div>
-        <StateNotice tone="loading" title="Loading hardware schema" detail="Retrieving controller driver properties and LED geometry." />
-      </>
-    );
-  }
-  if (dataMode === 'error') {
-    return (
-      <>
-        <div className="page-header"><h1>LED Hardware</h1></div>
-        <StateNotice tone="error" title="Could not read LED configuration" detail="The hardware configuration schema is unavailable." actionLabel="Retry" onAction={() => setDataMode('populated')} />
-      </>
-    );
-  }
+  if (dataMode === 'loading') return (<><div className="page-header"><h1>LED Strip</h1></div><StateNotice tone="loading" title="Loading..." detail="Reading LED settings." /></>);
+  if (dataMode === 'error') return (<><div className="page-header"><h1>LED Strip</h1></div><StateNotice tone="error" title="Could not load settings" detail="Try again." actionLabel="Retry" onAction={() => setDataMode('populated')} /></>);
 
   return (
     <>
       <div className="page-header">
-        <div>
-          <h1>LED Hardware</h1>
-          <p className="page-subtitle">Configure controller transport and map LED strip geometry with a live sticky preview.</p>
-        </div>
+        <h1>LED Strip</h1>
         <div className="btn-row">
-          <button type="button" className="btn" onClick={identifyDevice}>Identify Strip</button>
-          <button type="button" className="btn btn-primary" onClick={() => saveHardware(draft)}>Save Hardware</button>
+          <button type="button" className="btn btn-ghost" onClick={identifyDevice}>Test</button>
+          <button type="button" className="btn btn-primary" onClick={() => saveHardware(draft)}>Save</button>
         </div>
       </div>
 
       <div className="hardware-split">
-        <section className="card sticky-preview" aria-labelledby="layout-preview-heading">
+        <section className="card-open sticky-preview" aria-labelledby="layout-preview-heading">
           <div className="card-header">
-            <h2 id="layout-preview-heading">Live Perimeter Map</h2>
-            <span className="badge badge-info mono-num">{total} LEDs</span>
+            <h2 id="layout-preview-heading">Layout</h2>
+            <span className="field-hint mono-num">{total} LEDs</span>
           </div>
           <LivePreviewCanvas layout={draft.layout} leds={leds} showNumbers poweredOn />
-          <p className="field-hint">Changes update immediately in the preview. Click Save Hardware to write to the controller.</p>
         </section>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          <section className="card" aria-labelledby="driver-heading">
-            <h2 id="driver-heading">Controller Setup</h2>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+          <section className="card-open" aria-labelledby="driver-heading">
+            <h2 id="driver-heading">Controller</h2>
             <div className="grid-2">
               <div className="field">
-                <label htmlFor="ctrl-type">Controller driver</label>
+                <label htmlFor="ctrl-type">Type</label>
                 <select id="ctrl-type" className="select" value={draft.controllerType} onChange={(e) => setDraft({ ...draft, controllerType: e.target.value })}>
-                  <option value="wled">WLED (UDP/DDP)</option>
-                  <option value="adalight">Adalight (USB Serial)</option>
-                  <option value="philipshue">Philips Hue Entertainment</option>
-                  <option value="rpi_ws281x">Raspberry Pi WS281x</option>
-                  <option value="spi">SPI (APA102 / SK9822)</option>
+                  <option value="wled">WLED</option>
+                  <option value="adalight">Adalight (USB)</option>
+                  <option value="philipshue">Philips Hue</option>
+                  <option value="rpi_ws281x">WS281x</option>
+                  <option value="spi">SPI (APA102)</option>
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="rgb-order">RGB byte order</label>
+                <label htmlFor="rgb-order">Color order</label>
                 <select id="rgb-order" className="select" value={draft.rgbOrder} onChange={(e) => setDraft({ ...draft, rgbOrder: e.target.value })}>
                   <option value="GRB">GRB</option>
                   <option value="RGB">RGB</option>
@@ -72,7 +54,7 @@ export function HardwarePage() {
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="ctrl-host">Host IP / address</label>
+                <label htmlFor="ctrl-host">Address</label>
                 <input id="ctrl-host" className="input mono-num" value={draft.host} onChange={(e) => setDraft({ ...draft, host: e.target.value })} />
               </div>
               <div className="field">
@@ -82,11 +64,11 @@ export function HardwarePage() {
             </div>
 
             <details className="disclosure">
-              <summary>Advanced timing and serial options</summary>
+              <summary>Advanced</summary>
               <div className="disclosure-body">
                 <div className="grid-2">
                   <div className="field">
-                    <label htmlFor="serial-path">Serial device path</label>
+                    <label htmlFor="serial-path">USB port</label>
                     <input id="serial-path" className="input mono-num" value={draft.serialPath} onChange={(e) => setDraft({ ...draft, serialPath: e.target.value })} />
                   </div>
                   <div className="field">
@@ -94,11 +76,11 @@ export function HardwarePage() {
                     <input id="baud-rate" type="number" className="input mono-num" value={draft.baudRate} onChange={(e) => setDraft({ ...draft, baudRate: Number(e.target.value) || 115200 })} />
                   </div>
                   <div className="field">
-                    <label htmlFor="refresh-ms">Refresh interval (ms)</label>
+                    <label htmlFor="refresh-ms">Refresh (ms)</label>
                     <input id="refresh-ms" type="number" className="input mono-num" value={draft.refreshTimeMs} onChange={(e) => setDraft({ ...draft, refreshTimeMs: Number(e.target.value) || 1 })} />
                   </div>
                   <div className="field">
-                    <label htmlFor="latch-ms">Latch time (ms)</label>
+                    <label htmlFor="latch-ms">Latch (ms)</label>
                     <input id="latch-ms" type="number" className="input mono-num" value={draft.latchTimeMs} onChange={(e) => setDraft({ ...draft, latchTimeMs: Number(e.target.value) || 0 })} />
                   </div>
                 </div>
@@ -106,12 +88,12 @@ export function HardwarePage() {
             </details>
           </section>
 
-          <section className="card" aria-labelledby="geometry-heading">
-            <h2 id="geometry-heading">LED Layout Geometry</h2>
+          <section className="card-open" aria-labelledby="geometry-heading">
+            <h2 id="geometry-heading">Counts</h2>
             <div className="grid-2">
               {(['top', 'bottom', 'left', 'right', 'gap'] as const).map((edge) => (
                 <div key={edge} className="field">
-                  <label htmlFor={`edge-${edge}`}>{edge === 'gap' ? 'Bottom center gap' : `${edge.charAt(0).toUpperCase() + edge.slice(1)} edge LEDs`}</label>
+                  <label htmlFor={`edge-${edge}`}>{edge === 'gap' ? 'Bottom gap' : edge.charAt(0).toUpperCase() + edge.slice(1)}</label>
                   <input
                     id={`edge-${edge}`}
                     type="number"
@@ -124,7 +106,7 @@ export function HardwarePage() {
                 </div>
               ))}
               <div className="field">
-                <label htmlFor="layout-dir">Strip direction</label>
+                <label htmlFor="layout-dir">Direction</label>
                 <select
                   id="layout-dir"
                   className="select"
