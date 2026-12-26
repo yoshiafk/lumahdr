@@ -77,8 +77,6 @@ export class HyperHdrRpcClient {
       this.attempt = 0;
       this.setStatus('connected');
       this.send('authorize', 'adminRequired');
-      this.send('sysinfo');
-      this.send('serverinfo', '', { subscribe: WS_DEFAULT_SUBSCRIPTIONS });
     };
 
     this.ws.onmessage = (evt) => {
@@ -173,8 +171,20 @@ export class HyperHdrRpcClient {
     });
   }
 
+  checkNewPasswordRequired(): boolean {
+    return this.send('authorize', 'newPasswordRequired');
+  }
+
   login(password: string): boolean {
     return this.send('authorize', 'login', { password });
+  }
+
+  loginWithToken(token: string): boolean {
+    return this.send('authorize', 'login', { token });
+  }
+
+  requestServerInfoWithSubs(): boolean {
+    return this.send('serverinfo', '', { subscribe: WS_DEFAULT_SUBSCRIPTIONS });
   }
 
   logout(): boolean {

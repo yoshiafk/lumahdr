@@ -153,6 +153,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const toastIdRef = useRef(1);
   const logIdRef = useRef(100);
   const phaseRef = useRef(0);
+  const streamPausedRef = useRef(streamPaused);
+  const logsPausedRef = useRef(logsPaused);
+  const usedStoredTokenRef = useRef(false);
+
+  useEffect(() => {
+    streamPausedRef.current = streamPaused;
+  }, [streamPaused]);
+
+  useEffect(() => {
+    logsPausedRef.current = logsPaused;
+  }, [logsPaused]);
 
   const notify = useCallback((text: string, kind: 'ok' | 'danger' | 'info' = 'ok') => {
     const id = toastIdRef.current++;
@@ -177,35 +188,143 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (isMock) return;
+    const TOKEN_KEY = 'lumahdr-login-token';
+    const readToken = (): string | null => {
+      try {
+        return window.sessionStorage.getItem(TOKEN_KEY);
+      } catch {
+        return null;
+      }
+    };
+    const saveToken = (token: string) => {
+      try {
+        window.sessionStorage.setItem(TOKEN_KEY, token);
+      } catch {
+        // ignore storage errors
+      }
+    };
+    const clearToken = () => {
+      try {
+        window.sessionStorage.removeItem(TOKEN_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    };
+
     const client = new HyperHdrRpcClient();
     rpcRef.current = client;
+    let perfTimer: number | null = null;
+
+    const bootstrapSession = () => {
+      if (perfTimer !== null) window.clearInterval(perfTimer);
+      client.send('sysinfo');
+      client.requestServerInfoWithSubs();
+      client.requestPerformance(true);
+      client.startLedStream();
+      perfTimer = window.setInterval(() => {
+        client.requestPerformance(true);
+      }, 2500);
+    };
+
     const unsubStatus = client.onStatus((status, attempt) => {
       setConnectionStatus(status);
       setReconnectAttempt(attempt);
+      if (status !== 'connected' && perfTimer !== null) {
+        window.clearInterval(perfTimer);
+        perfTimer = null;
+      }
     });
+
     const unsubMsg = client.onMessage((msg: RpcResponse) => {
-      if (msg.command === 'authorize-adminRequired' && msg.info && Boolean(msg.info.adminRequired)) {
-        setAuthRequired(true);
+      if (msg.command === 'authorize-adminRequired') {
+        if (Boolean(msg.info?.adminRequired)) {
+          client.checkNewPasswordRequired();
+        } else {
+          setAuthRequired(false);
+          bootstrapSession();
+        }
+        return;
+      }
+      if (msg.command === 'authorize-newPasswordRequired') {
+        const storedToken = readToken();
+        if (storedToken) {
+          usedStoredTokenRef.current = true;
+          client.loginWithToken(storedToken);
+        } else if (Boolean(msg.info?.newPasswordRequired)) {
+          usedStoredTokenRef.current = false;
+          client.login('hyperhdr');
+        } else {
+          setAuthRequired(true);
+        }
+        return;
       }
       if (msg.command === 'authorize-login') {
         if (msg.success) {
+          const token = msg.info?.token;
+          if (typeof token === 'string' && token.length > 0) {
+            saveToken(token);
+          }
+          usedStoredTokenRef.current = false;
           setAuthRequired(false);
-          client.send('serverinfo', '', {});
-          client.send('sysinfo');
-          notify('Signed in to LumaHDR.', 'ok');
+          bootstrapSession();
+        } else if (usedStoredTokenRef.current) {
+          usedStoredTokenRef.current = false;
+          clearToken();
+          client.checkNewPasswordRequired();
         } else {
-          notify('Password rejected. Check your credentials and try again.', 'danger');
+          setAuthRequired(true);
+          notify('Password rejected.', 'danger');
         }
+        return;
       }
       if (msg.command === 'sysinfo' && msg.info) setSysInfo(msg.info as unknown as SysInfo);
       if (msg.command === 'serverinfo' && msg.info) setServerInfo(msg.info as unknown as ServerInfo);
-      if (msg.command === 'ledcolors-ledstream-update' && msg.info && Array.isArray(msg.info.leds) && !streamPaused) {
+      if (msg.command === 'components-update' && msg.info) {
+        const upd = msg.info as { name?: string; enabled?: boolean };
+        if (typeof upd.name === 'string' && typeof upd.enabled === 'boolean') {
+          setServerInfo((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  components: prev.components.map((c) => (c.name === upd.name ? { ...c, enabled: upd.enabled! } : c)),
+                }
+              : prev,
+          );
+        }
+      }
+      if (msg.command === 'priorities-update' && msg.info) {
+        const upd = msg.info as { priorities?: ServerInfo['priorities']; priorities_autoselect?: boolean };
+        setServerInfo((prev) =>
+          prev
+            ? {
+                ...prev,
+                priorities: Array.isArray(upd.priorities) ? upd.priorities : prev.priorities,
+                priorities_autoselect:
+                  typeof upd.priorities_autoselect === 'boolean'
+                    ? upd.priorities_autoselect
+                    : prev.priorities_autoselect,
+              }
+            : prev,
+        );
+      }
+      if (msg.command === 'instance-update' && Array.isArray(msg.info)) {
+        setServerInfo((prev) => (prev ? { ...prev, instance: msg.info as unknown as ServerInfo['instance'] } : prev));
+      }
+      if (msg.command === 'videomodehdr-update' && msg.info && typeof msg.info.HDR === 'number') {
+        const hdrVal = msg.info.HDR;
+        setServerInfo((prev) => (prev ? { ...prev, videomodehdr: hdrVal } : prev));
+      }
+      if (msg.command === 'videomode-update' && msg.info && typeof msg.info.videomode === 'string') {
+        const vm = msg.info.videomode;
+        setServerInfo((prev) => (prev ? { ...prev, videomode: vm } : prev));
+      }
+      if (msg.command === 'ledcolors-ledstream-update' && msg.info && Array.isArray(msg.info.leds) && !streamPausedRef.current) {
         const flat = msg.info.leds as number[];
         const parsed: RgbColor[] = [];
         for (let i = 0; i + 2 < flat.length; i += 3) parsed.push({ r: flat[i], g: flat[i + 1], b: flat[i + 2] });
         if (parsed.length > 0) setLeds(parsed);
       }
-      if (msg.command === 'logging-update' && msg.info && Array.isArray(msg.info.messages) && !logsPaused) {
+      if (msg.command === 'logging-update' && msg.info && Array.isArray(msg.info.messages) && !logsPausedRef.current) {
         const incoming = (msg.info.messages as Array<Record<string, string>>).map((m) => ({
           id: logIdRef.current++,
           timestamp: m.timestamp ?? new Date().toLocaleTimeString(),
@@ -227,12 +346,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     client.connect();
     return () => {
+      if (perfTimer !== null) window.clearInterval(perfTimer);
       unsubStatus();
       unsubMsg();
       client.disconnect();
       rpcRef.current = null;
     };
-  }, [isMock, logsPaused, notify, streamPaused]);
+  }, [isMock, notify]);
 
   useEffect(() => {
     if (!isMock || streamPaused || controlMode === 'paused' || dataMode !== 'populated') return;
@@ -273,6 +393,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setShowLoginPreview(true);
         notify('Session locked.', 'info');
       } else {
+        try {
+          window.sessionStorage.removeItem('lumahdr-login-token');
+        } catch {
+          // ignore storage errors
+        }
+        usedStoredTokenRef.current = false;
         rpcRef.current?.logout();
         setAuthRequired(true);
       }
