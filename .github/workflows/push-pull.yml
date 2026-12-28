@@ -80,7 +80,7 @@ jobs:
 
       - name: Upload artifacts (release)
         if: startsWith(github.event.ref, 'refs/tags') && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: release-artifact-${{ matrix.architecture }}-${{ matrix.distroName }}-${{ matrix.distroVersion }}
           path: deploy/Hyper*
@@ -94,7 +94,7 @@ jobs:
 
       - name: Upload artifacts from commit
         if: startsWith(github.event.ref, 'refs/tags') == false && steps.find_artifact.outputs.installer_artifact_path != ''
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           path: ${{ steps.find_artifact.outputs.installer_artifact_path }}
           archive: false
@@ -171,7 +171,7 @@ jobs:
 
       - name: Upload artifacts (release)
         if: startsWith(github.event.ref, 'refs/tags') && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@v7
         with:
             name: release-artifact-${{ matrix.JOB_RUNNER }}      
             path: build/Hyper*.dmg
@@ -185,7 +185,7 @@ jobs:
 
       - name: Upload artifacts from commit
         if: startsWith(github.event.ref, 'refs/tags') == false && steps.find_artifact.outputs.installer_artifact_path != ''
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@v7
         with:
             path: ${{ steps.find_artifact.outputs.installer_artifact_path }}
             archive: false
@@ -271,7 +271,7 @@ jobs:
 
       - name: Upload unsigned artifacts
         if:  github.event_name != 'pull_request' && fromJSON(vars.USE_SIGNPATH || 'false')
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: unsigned-windows-installer
           path: build/Hyper*.exe
@@ -287,7 +287,7 @@ jobs:
 
       - name: Upload artifacts from commit
         if: startsWith(github.event.ref, 'refs/tags') == false && steps.find_artifact.outputs.installer_artifact_path != ''
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@v7
         with:
             path: ${{ steps.find_artifact.outputs.installer_artifact_path }}
             archive: false          
@@ -320,7 +320,7 @@ jobs:
 
       - name: Upload unsigned ZIP to GitHub (SignPath V2 requirement)
         id: upload-unsigned-artifact
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: signpath_upload
           path: to_sign/
@@ -355,14 +355,14 @@ jobs:
           
       - name: Upload artifacts (release)
         if: startsWith(github.event.ref, 'refs/tags')
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: release-artifact-windows
           path: signed_artifact/Hyper*.exe
           
       - name: Upload artifacts from commit
         if: startsWith(github.event.ref, 'refs/tags') == false
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: Windows_x64_setup_signed
           path: signed_artifact/Hyper*.exe
@@ -458,7 +458,7 @@ jobs:
           pandoc report.md -f markdown -t html -s -o cpp_report.html
 
       - name: Upload report artifact
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: static-cpp-analysis-report
           path: |
