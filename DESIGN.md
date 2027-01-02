@@ -1,32 +1,35 @@
-# LumaHDR Design Direction: Open-Canvas Cinema Console
+# LumaHDR Design Direction: Liquid Glass Cinema Console
 
-> Brand and UI specification for **LumaHDR**, a native-from-source ambient lighting engine forked from HyperHDR (MIT License).
+> Brand and UI specification for **LumaHDR**, a lightweight ambient-lighting control app forked from HyperHDR (MIT License).
 
 ## Design Read
 
-Reading this as: quiet, dark-room lighting control app for home-theater and desk ambient-lighting users, in an open-canvas borderless cinema style (no boxes around every component, tonal separation + whitespace + hairline rules, tungsten amber accent, warm studio alabaster light theme), dial `ENERGY 2 / RHYTHM 2 / MOTION 1`.
+Reading this as: quiet, lightweight ambient-lighting control app for desktop and home-theater users, in a clean Liquid Glass cinema style (frosted translucent surfaces with specular top highlights and hairline borders, no screen video preview, tungsten amber accent, warm alabaster light theme), dial `ENERGY 2 / RHYTHM 2 / MOTION 1`.
 
 ## Dials
 
-- **ENERGY: 2 (Balanced)**: The floating Monitor Bezel Stage carries focal weight; everything else stays calm and open.
-- **RHYTHM: 2 (Consistent with breaks)**: Full-width floating bezel stage + borderless telemetry strip + open two-column controls.
-- **MOTION: 1 (Subtle, purposeful)**: Hover, press, and drawer transitions only; live halo stops on Pause and under `prefers-reduced-motion: reduce`.
+- **ENERGY: 2 (Balanced)**: The compact LED perimeter ring and frosted master console carry focal weight; settings remain calm and scannable.
+- **RHYTHM: 2 (Consistent with breaks)**: Compact ambient strip stage + frosted control console + lightweight health strip.
+- **MOTION: 1 (Subtle, purposeful)**: Hover, press, and mode switches only; stops under `prefers-reduced-motion: reduce`.
 
-## Core Principles
+## Information Architecture (5 Views)
 
-- **Whitespace and tonal surfaces instead of boxes:** Sections, telemetry, toggles, and LED readouts live directly on the canvas or subtle tonal washes with hairline horizontal dividers only. Outer borders appear exclusively on form text/select inputs and toggle tracks (>= 3:1 contrast) so inputs remain unmistakable.
-- **Plain language, zero jargon:** Short human labels (`Home`, `Color`, `Preview`, `LED Strip`, `Picture`, `HDR / LUT`, `Capture`, `Devices`, `Network`, `Logs`, `System`, `All Lights`, `HDMI Capture`, `Black Bars`) replace internal enum names and filler subtitles.
-- **Single focal halo (R-13):** Localized ambient light bleed appears strictly behind the realistic monitor bezel.
+1. **Home (`#/`)**: Health banner (conditional), compact thin LED perimeter ring (pure LED colors, zero video), Power + Brightness + inline **Sync / Color / Effects** controls, live Health & Telemetry strip (no fake or `N/A` tiles), collapsible advanced toggles.
+2. **LED Strip (`#/strip`)**: Controller-aware connection setup (USB Serial with `Scan Ports`, Network with `Scan Network`, HID with `Scan USB`) + interactive LED count/direction layout diagram.
+3. **Capture & Picture (`#/capture`)**: Screen Capture, Motion & Smoothing (including `Continuous output`), Color Balance & Black Bars, and collapsible USB/HDMI Capture.
+4. **Logs (`#/logs`)**: Quick Diagnostics (`Reconnect LED Strip`, `Restart Capture`) + on-demand filterable live logs (capped at 150 lines to stay light on RAM).
+5. **Settings (`#/settings`)**: Segmented 3-tab console (`Zones & Backup`, `Network & API`, `System & Security`) with real backend saves and zero placebo controls.
 
-## Color System (WCAG AA Verified)
+## Lightweight Liquid Glass Strategy
 
-- **Dark (default):** `--bg-canvas: #0E0E10`, `--bg-surface: #151519`, `--bg-elevated: #212128`, `--text-primary: #F3F2EE` (17.21:1), `--text-secondary: #9F9DAA` (7.23:1), `--accent-text: #FBBF24` (10.91:1), `--accent-fill: #F59E0B` (`#111113` ink, 8.78:1), `--accent-soft: #2A2112`, `--border-strong: #6B6B7A` (3.48:1 on surface).
-- **Light (working toggle):** `--bg-canvas: #F6F4EF`, `--bg-surface: #ECE9E1`, `--bg-elevated: #FFFFFF`, `--text-primary: #181715` (16.30:1), `--text-secondary: #534F48` (7.41:1), `--accent-text: #9A4D00` (5.56:1), `--accent-fill: #B45309` (`#FFFFFF` ink, 5.02:1), `--accent-soft: #FEF3C7`, `--border-strong: #6B665C` (4.70:1 on surface).
+- `backdrop-filter: blur(18px) saturate(145%)` is applied **only** to the topbar, Home master console, dropdowns, and modals (opaque fallbacks under `@supports not (backdrop-filter: ...)`).
+- Secondary panels (`.tonal-panel`) use translucent fills, hairline refraction borders, and subtle specular inset highlights **without** extra blur layers so GPU memory stays low.
+- No screen video capture (`imagestream-start` removed). LED streaming runs at 150ms, pauses automatically when the tab/window is hidden, and skips React re-renders when LED bytes are unchanged.
 
 ## One-Line Decision Reasons (R-31)
 
-- **Why open-canvas without nested borders?** Removing boxes around cards, stat tiles, toggles, and stage bays lets the live monitor bezel breathe and cuts visual clutter in dark rooms.
-- **Why plain labels without subtitles?** Short human words eliminate reading overhead and hide backend enum jargon (`VIDEOGRABBER`, `BLACKBORDER`).
-- **Why anodized carbon and tungsten amber?** Warm carbon recedes beside glowing LEDs; tungsten amber reads like a real studio console indicator rather than generic SaaS blue or neon purple.
-- **Why keep borders only on inputs and off-state switch tracks?** Form fields and unchecked switches still need clear interactive target boundaries (>= 3:1 contrast) for accessibility.
-- **Why system UI sans + tabular mono?** Zero external fonts keep `web_resources.rcc` compact (~402 KB); `tabular-nums` stops live FPS, temp, and LED indices from shifting.
+- **Why 5 pages instead of 11?** Grouping everyday controls inline on Home and consolidating capture/picture and settings cuts navigation friction dramatically.
+- **Why no screen video preview?** Users already see their screen; removing binary JPEG streaming cuts RAM/CPU use and keeps the UI focused on LED state and controls.
+- **Why compact thin perimeter ring?** A ~170px bezel silhouette communicates real LED positions and colors without wasting half the viewport on an empty black box.
+- **Why scoped Liquid Glass?** Specular highlights and selective blur deliver clean visual depth while keeping memory and GPU usage low on always-on desktop apps.
+- **Why system UI sans + tabular mono?** Zero web fonts keep `web_resources.rcc` compact; `tabular-nums` stops live FPS, brightness, and LED indices from jittering.

@@ -80,8 +80,9 @@ export class HyperHdrRpcClient {
     };
 
     this.ws.onmessage = (evt) => {
+      if (typeof evt.data !== 'string') return;
       try {
-        const parsed = JSON.parse(String(evt.data)) as RpcResponse;
+        const parsed = JSON.parse(evt.data) as RpcResponse;
         if (parsed.tan && this.pending.has(parsed.tan)) {
           const resolver = this.pending.get(parsed.tan);
           this.pending.delete(parsed.tan);
@@ -187,12 +188,52 @@ export class HyperHdrRpcClient {
     return this.send('serverinfo', '', { subscribe: WS_DEFAULT_SUBSCRIPTIONS });
   }
 
+  subscribePerformance(): boolean {
+    return this.send('serverinfo', '', { subscribe: ['performance-update'] });
+  }
+
+  requestConfig(): boolean {
+    return this.send('config', 'getconfig');
+  }
+
+  getConfigAsync(): Promise<RpcResponse> {
+    return this.sendAsync('config', 'getconfig');
+  }
+
+  setConfig(config: Record<string, unknown>): Promise<RpcResponse> {
+    return this.sendAsync('config', 'setconfig', { config });
+  }
+
+  loadDatabase(config: Record<string, unknown>): Promise<RpcResponse> {
+    return this.sendAsync('load-db', '', { config });
+  }
+
   logout(): boolean {
     return this.send('authorize', 'logout');
   }
 
+  getTokenList(): Promise<RpcResponse> {
+    return this.sendAsync('authorize', 'getTokenList');
+  }
+
+  createToken(comment: string): Promise<RpcResponse> {
+    return this.sendAsync('authorize', 'createToken', { comment });
+  }
+
+  deleteToken(id: string): Promise<RpcResponse> {
+    return this.sendAsync('authorize', 'deleteToken', { id });
+  }
+
+  updatePassword(password: string, newPassword: string): Promise<RpcResponse> {
+    return this.sendAsync('authorize', 'newPassword', { password, newPassword });
+  }
+
   setComponentState(component: string, state: boolean): boolean {
     return this.send('componentstate', '', { componentstate: { component, state } });
+  }
+
+  setAdjustment(adjustment: Record<string, unknown>): boolean {
+    return this.send('adjustment', '', { adjustment });
   }
 
   setColor(r: number, g: number, b: number, duration = 0, priority = 50): boolean {
@@ -253,8 +294,8 @@ export class HyperHdrRpcClient {
     return this.send('instance', 'deleteInstance', { instance });
   }
 
-  startLedStream(): boolean {
-    return this.send('ledcolors', 'ledstream-start');
+  startLedStream(interval = 150): boolean {
+    return this.send('ledcolors', 'ledstream-start', { interval });
   }
 
   stopLedStream(): boolean {
@@ -267,6 +308,10 @@ export class HyperHdrRpcClient {
 
   stopLogging(): boolean {
     return this.send('logging', 'stop');
+  }
+
+  discoverLedDevices(ledDeviceType: string): Promise<RpcResponse> {
+    return this.sendAsync('leddevice', 'discover', { ledDeviceType });
   }
 
   identifyLedDevice(ledDeviceType: string, params: Record<string, unknown> = {}): boolean {

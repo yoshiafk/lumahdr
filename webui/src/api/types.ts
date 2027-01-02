@@ -7,18 +7,14 @@ export type ConnectionStatus =
 
 export type DataViewMode = 'populated' | 'empty' | 'loading' | 'error';
 
-export type RouteId =
-  | 'control'
-  | 'effects'
-  | 'preview'
-  | 'hardware'
-  | 'processing'
-  | 'calibration'
-  | 'capture'
-  | 'instances'
-  | 'network'
-  | 'logs'
-  | 'system';
+export type RouteId = 'home' | 'strip' | 'capture' | 'logs' | 'settings';
+
+export type SettingsTab = 'zones' | 'network' | 'system';
+
+export interface DiscoveredDevice {
+  name: string;
+  value: string;
+}
 
 export interface ComponentState {
   name: string;
@@ -67,6 +63,11 @@ export interface GrabberDeviceInfo {
   lut_for_hdr_exists?: number;
 }
 
+export interface SystemGrabberInfo {
+  device?: string;
+  modes?: string[];
+}
+
 export interface PerformanceCounters {
   cpuUsage?: number;
   ramUsageMB?: number;
@@ -77,6 +78,15 @@ export interface PerformanceCounters {
   latencyMs?: number;
 }
 
+export interface LedCoord {
+  hmin: number;
+  hmax: number;
+  vmin: number;
+  vmax: number;
+  group?: number;
+  disabled?: boolean;
+}
+
 export interface ServerInfo {
   components: ComponentState[];
   priorities: PrioritySource[];
@@ -84,9 +94,11 @@ export interface ServerInfo {
   instance: InstanceInfo[];
   effects: EffectInfo[];
   adjustment: AdjustmentInfo[];
+  leds?: LedCoord[];
   videomode: string;
   videomodehdr: number;
   grabbers?: GrabberDeviceInfo;
+  systemGrabbers?: SystemGrabberInfo;
   ledMapppingType?: string;
   lastError?: string;
 }
@@ -123,7 +135,9 @@ export interface LedHardwareConfig {
   baudRate: number;
   rgbOrder: string;
   refreshTimeMs: number;
-  latchTimeMs: number;
+  maxRetry: number;
+  awaMode: boolean;
+  espHandshake: boolean;
   layout: LedLayoutConfig;
 }
 
@@ -131,6 +145,8 @@ export interface ProcessingConfig {
   smoothingEnabled: boolean;
   smoothingTimeMs: number;
   smoothingUpdateHz: number;
+  continuousOutput: boolean;
+  antiFlickeringFilter: boolean;
   blackbarEnabled: boolean;
   blackbarThreshold: number;
   blackbarMode: 'default' | 'classic' | 'osd' | 'letterbox';
@@ -141,12 +157,13 @@ export interface ProcessingConfig {
 }
 
 export interface CaptureConfig {
-  device: string;
-  videoMode: string;
+  screenEnabled: boolean;
+  screenDevice: string;
+  screenFps: number;
+  screenHardware: boolean;
   hdrEnabled: boolean;
-  fpsLimit: number;
-  decimation: number;
-  softwareCaptureEnabled: boolean;
+  usbDevice: string;
+  videoMode: string;
 }
 
 export interface NetworkConfig {
@@ -171,23 +188,10 @@ export interface LogEntry {
   message: string;
 }
 
-export interface LutEntry {
-  id: string;
-  name: string;
-  description: string;
-  installed: boolean;
-  sizeLabel: string;
-}
-
 export interface RgbColor {
   r: number;
   g: number;
   b: number;
-}
-
-export interface LedFrame {
-  leds: RgbColor[];
-  timestamp: number;
 }
 
 export interface ToastMessage {
@@ -203,4 +207,6 @@ export interface RpcResponse {
   error?: string;
   tan?: number;
   info?: Record<string, unknown>;
+  result?: Record<string, unknown>;
+  data?: unknown;
 }

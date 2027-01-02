@@ -1,12 +1,82 @@
 import { useEffect, useRef } from 'react';
-import type { LedLayoutConfig, RgbColor } from '../api/types';
+import type { LedCoord, LedLayoutConfig, RgbColor } from '../api/types';
+import { classifyLedCoords } from '../utils/ledLayout';
 
 export interface LivePreviewCanvasProps {
   layout: LedLayoutConfig;
+  ledCoords?: LedCoord[];
   leds: RgbColor[];
   showNumbers?: boolean;
   poweredOn?: boolean;
   label?: string;
+}
+
+interface LedRect {
+  index: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  disabled?: boolean;
+}
+
+function computeLedRectsFromCoords(coords: LedCoord[], width: number, height: number): LedRect[] {
+  const pad = 12;
+  const thick = Math.max(10, Math.min(18, Math.round(Math.min(width, height) * 0.055)));
+  const innerW = Math.max(60, width - pad * 2);
+  const innerH = Math.max(60, height - pad * 2);
+  const vertStart = pad + thick;
+  const vertSpan = Math.max(20, innerH - thick * 2);
+
+  const classified = classifyLedCoords(coords);
+  const rects: LedRect[] = [];
+
+  for (const item of classified.top) {
+    const c = item.coord;
+    rects.push({
+      index: item.index,
+      x: pad + c.hmin * innerW + 1,
+      y: pad,
+      w: Math.max(2, (c.hmax - c.hmin) * innerW - 2),
+      h: thick,
+      disabled: c.disabled,
+    });
+  }
+  for (const item of classified.right) {
+    const c = item.coord;
+    rects.push({
+      index: item.index,
+      x: width - pad - thick,
+      y: vertStart + c.vmin * vertSpan + 1,
+      w: thick,
+      h: Math.max(2, (c.vmax - c.vmin) * vertSpan - 2),
+      disabled: c.disabled,
+    });
+  }
+  for (const item of classified.bottom) {
+    const c = item.coord;
+    rects.push({
+      index: item.index,
+      x: pad + c.hmin * innerW + 1,
+      y: height - pad - thick,
+      w: Math.max(2, (c.hmax - c.hmin) * innerW - 2),
+      h: thick,
+      disabled: c.disabled,
+    });
+  }
+  for (const item of classified.left) {
+    const c = item.coord;
+    rects.push({
+      index: item.index,
+      x: pad,
+      y: vertStart + c.vmin * vertSpan + 1,
+      w: thick,
+      h: Math.max(2, (c.vmax - c.vmin) * vertSpan - 2),
+      disabled: c.disabled,
+    });
+  }
+
+  return rects;
 }
 
 export function computeLedRects(
@@ -71,6 +141,7 @@ export function computeLedRects(
 
 export function LivePreviewCanvas({
   layout,
+  ledCoords,
   leds,
   showNumbers = false,
   poweredOn = true,
@@ -102,12 +173,21 @@ export function LivePreviewCanvas({
     ctx.font = '600 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const total = layout.top + layout.right + layout.bottom + layout.left;
+    const hasCoords = Boolean(ledCoords && ledCoords.length > 0);
+    const total = hasCoords
+      ? ledCoords!.length
+      : layout.top + layout.right + layout.bottom + layout.left;
     ctx.fillText(poweredOn ? `${total} LEDs active` : 'LED output paused', width / 2, height / 2);
 
-    const rects = computeLedRects(layout, width, height);
+    const rects: LedRect[] = hasCoords
+      ? computeLedRectsFromCoords(ledCoords!, width, height)
+      : computeLedRects(layout, width, height);
     for (const r of rects) {
-      const c = poweredOn && leds.length > 0 ? leds[r.index % leds.length] : { r: 44, g: 52, b: 64 };
+      const c = r.disabled
+        ? { r: 30, g: 32, b: 40 }
+        : poweredOn && leds.length > 0
+          ? leds[r.index % leds.length]
+          : { r: 44, g: 52, b: 64 };
       ctx.fillStyle = `rgb(${c.r}, ${c.g}, ${c.b})`;
       ctx.fillRect(r.x, r.y, r.w, r.h);
 
@@ -117,7 +197,7 @@ export function LivePreviewCanvas({
         ctx.fillText(String(r.index), r.x + r.w / 2, r.y + r.h / 2);
       }
     }
-  }, [layout, leds, showNumbers, poweredOn]);
+  }, [layout, ledCoords, leds, showNumbers, poweredOn]);
 
   return (
     <div className="preview-canvas-wrap">

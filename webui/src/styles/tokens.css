@@ -1,58 +1,67 @@
-/* LumaHDR open-canvas cinema tokens (WCAG AA verified; see /DESIGN.md) */
+/* LumaHDR Liquid Glass tokens (WCAG AA verified; see /DESIGN.md) */
 
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-canvas: #0E0E10;
-  --bg-surface: #151519;
-  --bg-elevated: #212128;
-  --bg-backdrop: rgba(6, 6, 8, 0.78);
-  --stage-bg: #0E0E10;
+  --bg-canvas: #0B0C10;
+  --bg-ambient: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 158, 11, 0.06), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 85% 95%, rgba(148, 163, 184, 0.05), transparent 55%);
+  --bg-surface: rgba(24, 25, 32, 0.72);
+  --bg-elevated: rgba(34, 36, 46, 0.88);
+  --bg-backdrop: rgba(6, 6, 8, 0.76);
+  --stage-bg: rgba(14, 15, 20, 0.65);
 
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  --glass-bg: rgba(24, 26, 34, 0.64);
+  --glass-bg-strong: rgba(18, 20, 27, 0.80);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-specular: rgba(255, 255, 255, 0.15);
+  --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --glass-blur: blur(18px) saturate(145%);
+
+  --border-subtle: rgba(255, 255, 255, 0.09);
   --border-strong: #6B6B7A;
 
   --text-primary: #F3F2EE;
-  --text-secondary: #9F9DAA;
+  --text-secondary: #A6A4B2;
 
   --accent-text: #FBBF24;
   --accent-fill: #F59E0B;
   --accent-fill-hover: #FBBF24;
-  --accent-soft: #2A2112;
+  --accent-soft: rgba(245, 158, 11, 0.16);
   --accent-on-fill: #111113;
 
   --focus-ring: #FBBF24;
 
   --status-ok: #34D399;
-  --status-ok-bg: #10261E;
+  --status-ok-bg: rgba(16, 185, 129, 0.16);
   --status-ok-text: #6EE7B7;
   --status-ok-fill: #047857;
 
   --status-warn: #FBBF24;
-  --status-warn-bg: #2A2112;
+  --status-warn-bg: rgba(245, 158, 11, 0.16);
   --status-warn-text: #FDE68A;
 
   --status-danger: #FB7185;
-  --status-danger-bg: #2D1419;
+  --status-danger-bg: rgba(244, 63, 94, 0.16);
   --status-danger-text: #FDA4AF;
   --danger-fill: #BE123C;
   --danger-fill-hover: #9F1239;
 
-  --status-info-bg: #172235;
+  --status-info-bg: rgba(59, 130, 246, 0.16);
   --status-info-text: #BFDBFE;
 
   --shadow-overlay: 0 18px 44px rgba(0, 0, 0, 0.62);
 
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-stage: 16px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-stage: 18px;
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   --topbar-height: 56px;
-  --sidebar-width: 228px;
+  --sidebar-width: 224px;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -61,18 +70,25 @@
   --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2.25rem;
-
-  --tick-color: rgba(255, 255, 255, 0.22);
 }
 
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg-canvas: #F6F4EF;
-  --bg-surface: #ECE9E1;
-  --bg-elevated: #FFFFFF;
-  --bg-backdrop: rgba(24, 23, 21, 0.48);
-  --stage-bg: #18171A;
+  --bg-canvas: #F3F1EC;
+  --bg-ambient: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(180, 83, 9, 0.06), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 85% 95%, rgba(107, 102, 92, 0.06), transparent 55%);
+  --bg-surface: rgba(255, 255, 255, 0.72);
+  --bg-elevated: rgba(255, 255, 255, 0.94);
+  --bg-backdrop: rgba(24, 23, 21, 0.44);
+  --stage-bg: #17171B;
+
+  --glass-bg: rgba(255, 255, 255, 0.66);
+  --glass-bg-strong: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(24, 23, 21, 0.10);
+  --glass-specular: rgba(255, 255, 255, 0.92);
+  --glass-shadow: 0 10px 28px rgba(24, 23, 21, 0.08);
+  --glass-blur: blur(18px) saturate(150%);
 
   --border-subtle: rgba(24, 23, 21, 0.10);
   --border-strong: #6B665C;
@@ -83,7 +99,7 @@
   --accent-text: #9A4D00;
   --accent-fill: #B45309;
   --accent-fill-hover: #9A4506;
-  --accent-soft: #FEF3C7;
+  --accent-soft: rgba(180, 83, 9, 0.12);
   --accent-on-fill: #FFFFFF;
 
   --focus-ring: #9A4D00;
@@ -106,7 +122,5 @@
   --status-info-bg: #DBEAFE;
   --status-info-text: #1E40AF;
 
-  --shadow-overlay: 0 14px 34px rgba(24, 23, 21, 0.18);
-
-  --tick-color: rgba(24, 23, 21, 0.25);
+  --shadow-overlay: 0 14px 34px rgba(24, 23, 21, 0.16);
 }

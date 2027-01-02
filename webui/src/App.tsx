@@ -1,64 +1,68 @@
 import { useEffect, useState } from 'react';
 import { AppProvider, useApp } from './AppContext';
-import type { RouteId } from './api/types';
+import type { RouteId, SettingsTab } from './api/types';
 import { AppShell } from './components/AppShell';
 import { LoginView } from './components/LoginView';
-import { ControlCenterPage } from './pages/ControlCenterPage';
-import { EffectsPage } from './pages/EffectsPage';
-import { LivePreviewPage } from './pages/LivePreviewPage';
+import { ControlCenterPage, type HomeModeTab } from './pages/ControlCenterPage';
 import { HardwarePage } from './pages/HardwarePage';
-import { ProcessingPage } from './pages/ProcessingPage';
-import { CalibrationPage } from './pages/CalibrationPage';
 import { CapturePage } from './pages/CapturePage';
-import { InstancesPage } from './pages/InstancesPage';
-import { NetworkPage } from './pages/NetworkPage';
 import { LogsPage } from './pages/LogsPage';
-import { SystemPage } from './pages/SystemPage';
+import { SettingsPage } from './pages/SettingsPage';
 
-function parseRoute(hash: string): RouteId {
-  const clean = hash.replace(/^#\/?/, '').split('?')[0];
+interface ParsedRoute {
+  route: RouteId;
+  homeTab?: HomeModeTab;
+  settingsTab?: SettingsTab;
+}
+
+function parseRoute(hash: string): ParsedRoute {
+  const clean = hash.replace(/^#\/?/, '').split('?')[0].toLowerCase();
   switch (clean) {
-    case 'effects': return 'effects';
-    case 'preview': return 'preview';
-    case 'hardware': return 'hardware';
-    case 'processing': return 'processing';
-    case 'calibration': return 'calibration';
-    case 'capture': return 'capture';
-    case 'instances': return 'instances';
-    case 'network': return 'network';
-    case 'logs': return 'logs';
-    case 'system': return 'system';
-    default: return 'control';
+    case 'strip':
+    case 'hardware':
+      return { route: 'strip' };
+    case 'capture':
+    case 'processing':
+    case 'calibration':
+      return { route: 'capture' };
+    case 'logs':
+      return { route: 'logs' };
+    case 'settings':
+    case 'instances':
+      return { route: 'settings', settingsTab: 'zones' };
+    case 'network':
+      return { route: 'settings', settingsTab: 'network' };
+    case 'system':
+      return { route: 'settings', settingsTab: 'system' };
+    case 'effects':
+      return { route: 'home', homeTab: 'color' };
+    case 'preview':
+    default:
+      return { route: 'home' };
   }
 }
 
 function RoutedApp() {
-  const { authRequired, showLoginPreview, setShowLoginPreview, submitLogin } = useApp();
-  const [route, setRoute] = useState<RouteId>(() => parseRoute(window.location.hash));
+  const { authRequired, submitLogin } = useApp();
+  const [parsed, setParsed] = useState<ParsedRoute>(() => parseRoute(window.location.hash));
 
   useEffect(() => {
-    const onHash = () => setRoute(parseRoute(window.location.hash));
+    const onHash = () => setParsed(parseRoute(window.location.hash));
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  if (authRequired || showLoginPreview) {
-    return <LoginView onSubmit={submitLogin} onCancel={showLoginPreview ? () => setShowLoginPreview(false) : undefined} />;
+  if (authRequired) {
+    return <LoginView onSubmit={submitLogin} />;
   }
 
-  let page = <ControlCenterPage />;
-  if (route === 'effects') page = <EffectsPage />;
-  else if (route === 'preview') page = <LivePreviewPage />;
-  else if (route === 'hardware') page = <HardwarePage />;
-  else if (route === 'processing') page = <ProcessingPage />;
-  else if (route === 'calibration') page = <CalibrationPage />;
-  else if (route === 'capture') page = <CapturePage />;
-  else if (route === 'instances') page = <InstancesPage />;
-  else if (route === 'network') page = <NetworkPage />;
-  else if (route === 'logs') page = <LogsPage />;
-  else if (route === 'system') page = <SystemPage />;
+  let page = <ControlCenterPage initialTab={parsed.homeTab} />;
+  if (parsed.route === 'strip') page = <HardwarePage />;
+  else if (parsed.route === 'capture') page = <CapturePage />;
+  else if (parsed.route === 'logs') page = <LogsPage />;
+  else if (parsed.route === 'settings') page = <SettingsPage initialTab={parsed.settingsTab} />;
 
-  return <AppShell route={route}>{page}</AppShell>;
+  return <AppShell route={parsed.route}>{page}</AppShell>;
 }
 
 export default function App() {
