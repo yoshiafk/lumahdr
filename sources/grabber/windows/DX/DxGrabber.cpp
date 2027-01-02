@@ -32,6 +32,7 @@
 #include <stdexcept>
 #include <cstdio>
 #include <cassert>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <sstream>
@@ -192,7 +193,9 @@ bool DxGrabber::init()
 
 		if (foundDevice.isNull() || foundDevice.isEmpty() || !_deviceProperties.contains(foundDevice))
 		{
-			Error(_log, "Could not find any capture device");
+			_retryTimer->setInterval(5000);
+			_retryTimer->start();
+			Error(_log, "Could not find any capture device. Retry in {:.1f} sec...", _retryTimer->interval() / 1000.0);
 			return false;
 		}
 
@@ -205,6 +208,12 @@ bool DxGrabber::init()
 		{
 			connect(this, &Grabber::SignalNewCapturedFrame, this, &DxGrabber::cacheHandler, Qt::UniqueConnection);
 			_initialized = true;
+		}
+		else if (!_retryTimer->isActive())
+		{
+			_retryTimer->setInterval(5000);
+			_retryTimer->start();
+			Warning(_log, "DirectX initialization failed. Retry in {:.1f} sec...", _retryTimer->interval() / 1000.0);
 		}
 	}
 
@@ -518,11 +527,13 @@ bool DxGrabber::initDirectX(QString selectedDeviceName)
 							if (status == E_ACCESSDENIED)
 							{
 								Error(_log, "The device is temporarily unavailable. Will try in 5 seconds again.");
-								_retryTimer->setInterval(5000);
-								_retryTimer->start();
 							}
 							else
-								Error(_log, "Could not create a mirror for d3d device (busy resources?). Code: {:d}", status);
+							{
+								Error(_log, "Could not create a mirror for d3d device (busy resources?). Code: 0x{:08x}. Will try in 5 seconds again.", static_cast<uint32_t>(status));
+							}
+							_retryTimer->setInterval(5000);
+							_retryTimer->start();
 						}
 					}
 					else
@@ -868,8 +879,9 @@ void DxGrabber::captureFrame(DisplayHandle& display)
 	IDXGIResource* resourceDesktop = nullptr;
 
 	auto status = display.d3dDuplicate->AcquireNextFrame(0, &infoFrame, &resourceDesktop);
+	const bool frameAcquired = CHECK(status);
 
-	if (CHECK(status))
+	if (frameAcquired)
 	{
 		D3D11_MAPPED_SUBRESOURCE internalMap{};
 		ID3D11Texture2D* texDesktop = nullptr;
@@ -947,12 +959,16 @@ void DxGrabber::captureFrame(DisplayHandle& display)
 	}
 	else
 	{
-		Error(_log, "AcquireNextFrame failed. Reason: {:d}", status);
+		Error(_log, "AcquireNextFrame failed. Reason: 0x{:08x}. Restarting...", static_cast<uint32_t>(status));
+		_dxRestartNow = true;
 	}
 
 	SafeRelease(&resourceDesktop);
 
-	display.d3dDuplicate->ReleaseFrame();
+	if (frameAcquired)
+	{
+		display.d3dDuplicate->ReleaseFrame();
+	}
 
 	if (_dxRestartNow)
 	{
@@ -967,8 +983,9 @@ int DxGrabber::captureFrame(DisplayHandle& display, Image<ColorRgb>& image)
 	IDXGIResource* resourceDesktop = nullptr;
 
 	auto status = display.d3dDuplicate->AcquireNextFrame(0, &infoFrame, &resourceDesktop);
+	const bool frameAcquired = CHECK(status);
 
-	if (CHECK(status))
+	if (frameAcquired)
 	{
 		D3D11_MAPPED_SUBRESOURCE internalMap{};
 		ID3D11Texture2D* texDesktop = nullptr;
@@ -1052,15 +1069,18 @@ int DxGrabber::captureFrame(DisplayHandle& display, Image<ColorRgb>& image)
 		Error(_log, "DirectX invalid call. Stopping.");
 		_dxRestartNow = true;
 	}
-	else if (display.warningCounter > 0)
+	else
 	{
-		Error(_log, "AcquireNextFrame failed. Reason: {:d}", status);
-		display.warningCounter--;
+		Error(_log, "AcquireNextFrame failed. Reason: 0x{:08x}. Restarting...", static_cast<uint32_t>(status));
+		_dxRestartNow = true;
 	}
 
 	SafeRelease(&resourceDesktop);
 
-	display.d3dDuplicate->ReleaseFrame();
+	if (frameAcquired)
+	{
+		display.d3dDuplicate->ReleaseFrame();
+	}
 
 	if (_dxRestartNow)
 	{

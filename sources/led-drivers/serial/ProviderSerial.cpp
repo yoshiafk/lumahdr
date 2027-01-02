@@ -44,6 +44,8 @@ bool ProviderSerial::init(QJsonObject deviceConfig)
 	if (_serialPort == nullptr)
 		_serialPort = new QSerialPort(this);
 
+	connect(_serialPort, &QSerialPort::errorOccurred, this, &ProviderSerial::handleSerialError, Qt::UniqueConnection);
+
 	if (LedDevice::init(deviceConfig))
 	{
 
@@ -180,7 +182,7 @@ bool ProviderSerial::powerOff()
 
 bool ProviderSerial::tryOpen(int delayAfterConnect_ms)
 {
-	if (_deviceName.isEmpty() || _serialPort->portName().isEmpty() || (_isAutoDeviceName && _espHandshake))
+	if (_deviceName.isEmpty() || _serialPort->portName().isEmpty() || _isAutoDeviceName)
 	{
 		if (!_serialPort->isOpen())
 		{
@@ -232,6 +234,12 @@ bool ProviderSerial::tryOpen(int delayAfterConnect_ms)
 				disconnect(_serialPort, &QSerialPort::readyRead, nullptr, nullptr);
 
 				EspTools::initializeEsp(_serialPort, serialPortInfo, _log, _forceSerialDetection);
+				_serialPort->clear(QSerialPort::AllDirections);
+			}
+			else
+			{
+				_serialPort->clear(QSerialPort::AllDirections);
+				connect(_serialPort, &QSerialPort::readyRead, this, &ProviderSerial::handleReadyRead, Qt::UniqueConnection);
 			}
 		}
 		else
@@ -256,6 +264,24 @@ bool ProviderSerial::tryOpen(int delayAfterConnect_ms)
 	}
 
 	return _serialPort->isOpen();
+}
+
+void ProviderSerial::handleReadyRead()
+{
+	if (_serialPort != nullptr && _serialPort->isOpen() && !_espHandshake && _serialPort->bytesAvailable() > 0)
+	{
+		_serialPort->readAll();
+	}
+}
+
+void ProviderSerial::handleSerialError(QSerialPort::SerialPortError error)
+{
+	if (error == QSerialPort::ResourceError && _isEnabled && !_signalTerminate)
+	{
+		Error(_log, "Serial port disconnected or resource error on {:s}: {:s}", (_deviceName), (_serialPort->errorString()));
+		this->setInError(QString("Serial port disconnected: %1").arg(_serialPort->errorString()));
+		setupRetry(2500);
+	}
 }
 
 void ProviderSerial::setInError(const QString& errorMsg)
@@ -313,11 +339,15 @@ int ProviderSerial::writeBytes(const qint64 size, const uint8_t* data)
 				rc = -1;
 			}
 		}
+		else
+		{
+			_frameDropCounter = 0;
+		}
 	}
 
 	if (_maxRetry > 0 && rc == -1 && !_signalTerminate)
 	{
-		QTimer::singleShot(2000, this, [this]() { if (!_signalTerminate) enable(); });
+		setupRetry(2500);
 	}
 
 	return rc;

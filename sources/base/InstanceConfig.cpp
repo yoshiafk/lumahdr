@@ -274,6 +274,16 @@ bool InstanceConfig::isReadOnlyMode()
 
 bool InstanceConfig::saveSettings(QJsonObject config, bool correct)
 {
+	if (!_qconfig.isEmpty())
+	{
+		QJsonObject merged = _qconfig;
+		for (auto it = config.constBegin(); it != config.constEnd(); ++it)
+		{
+			merged[it.key()] = it.value();
+		}
+		config = merged;
+	}
+
 	QJsonSchemaChecker schemaChecker;
 	schemaChecker.setSchema(_schemaJson);
 	if (!schemaChecker.validate(config).first)

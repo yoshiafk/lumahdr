@@ -1,8 +1,7 @@
 #pragma once
 
 #include <led-drivers/LedDevice.h>
-
-class QSerialPort;
+#include <QSerialPort>
 
 class ProviderSerial : public LedDevice
 {
@@ -31,6 +30,10 @@ protected slots:
 
 public slots:
 	bool waitForExitStats();
+
+private slots:
+	void handleSerialError(QSerialPort::SerialPortError error);
+	void handleReadyRead();
 
 private:
 	bool tryOpen(int delayAfterConnect_ms);
